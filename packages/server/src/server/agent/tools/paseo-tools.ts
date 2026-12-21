@@ -1,7 +1,7 @@
 import type { ChangeRequestWatches } from "../change-request-watches/index.js";
 import { changeRequestStatusSchema } from "../../../services/change-request-source.js";
 import { registerPluginTools } from "./plugin-tools.js";
-import { type AgentSubscriptions, NO_SETTLED_TURN } from "../agent-subscriptions/index.js";
+import type { AgentSubscriptions, SubscribeAgentInput } from "../agent-subscriptions/index.js";
 import { toQueuedSender, type AgentMessageDelivery } from "../agent-messages/index.js";
 import { SYSTEM_PLUGIN_CALLER, type DaemonCaller } from "../../authorization/index.js";
 import type { AgentMessageReceipt } from "../agent-messages/delivery.js";
@@ -12,7 +12,6 @@ import {
 import {
   createHostResolver,
   isRemoteSnapshotActive,
-  remoteSettledToken,
   type HostOperation,
   type HostOperations,
   type ToolHosts,
@@ -2664,7 +2663,7 @@ function createToolCatalog(
     targetStatus: z.infer<typeof AgentStatusEnum>;
     targetWaitingOn: number;
     initiallyActive: boolean;
-    initialSettledTurnId: string | null | undefined;
+    idleTarget: SubscribeAgentInput["idleTarget"];
   }> {
     const resolvedAgentId = await resolveToolAgentId(requestedAgentId);
     if (resolvedAgentId === subscriberId) {
@@ -2685,14 +2684,13 @@ function createToolCatalog(
       targetStatus,
       targetWaitingOn,
     );
-    const settledTurnId = live?.lastSettledTurnId ?? stored?.lastSettledTurnId ?? null;
-    const initialSettledTurnId = initiallyActive ? undefined : (settledTurnId ?? NO_SETTLED_TURN);
+    const lastSettledTurnId = live?.lastSettledTurnId ?? stored?.lastSettledTurnId ?? null;
     return {
       resolvedAgentId,
       targetStatus,
       targetWaitingOn,
       initiallyActive,
-      initialSettledTurnId,
+      idleTarget: initiallyActive ? undefined : { lastSettledTurnId },
     };
   }
 
@@ -2704,7 +2702,7 @@ function createToolCatalog(
     targetStatus: z.infer<typeof AgentStatusEnum>;
     targetWaitingOn: number;
     initiallyActive: boolean;
-    initialSettledTurnId: string | null | undefined;
+    idleTarget: SubscribeAgentInput["idleTarget"];
   }> {
     if (callerContext?.lockedCwd) {
       throw new PaseoToolInputError("This caller is restricted to its local working directory");
@@ -2724,15 +2722,12 @@ function createToolCatalog(
     }
     const targetWaitingOn = remote.waitingOn ?? 0;
     const initiallyActive = isRemoteSnapshotActive(remote);
-    const initialSettledTurnId = initiallyActive
-      ? undefined
-      : (remoteSettledToken(remote) ?? NO_SETTLED_TURN);
     return {
       resolvedAgentId: remote.id,
       targetStatus: remote.status,
       targetWaitingOn,
       initiallyActive,
-      initialSettledTurnId,
+      idleTarget: initiallyActive ? undefined : remote,
     };
   }
 
@@ -2777,9 +2772,7 @@ function createToolCatalog(
         targetServerId: isRemote ? serverId! : null,
         initiallyActive: target.initiallyActive,
         awaitingInitialRun: false,
-        ...(target.initialSettledTurnId !== undefined
-          ? { initialSettledTurnId: target.initialSettledTurnId }
-          : {}),
+        idleTarget: target.idleTarget,
       });
 
       const guidance = target.initiallyActive
