@@ -1,6 +1,6 @@
 ---
 name: issue
-description: Opens and manages GitHub issues following this repo's convention (issue forms, `type: summary` titles, epics and sub-issues, blocked-by relations, inferred labels and milestone, project, contextual assignee, `to precise` gate, closing with evidence). Use whenever an issue is about to be created, split, triaged, updated, commented or closed, and for requests like "open an issue", "create a ticket", "split this into issues", "close #N" or "what is left on epic #N".
+description: Opens and manages GitHub issues following this repo's convention (issue forms, `type: summary` titles, epics and sub-issues, blocked-by relations, inferred labels (kind, priority, platform, area) and milestone, project, contextual assignee, decision gate, closing with evidence). Use whenever an issue is about to be created, split, triaged, updated, commented or closed, and for requests like "open an issue", "create a ticket", "split this into issues", "close #N" or "what is left on epic #N".
 ---
 
 # Issues
@@ -28,7 +28,7 @@ Order of creation for new work: epic first, then its sub-issues, then the relati
    gh issue list --state all --limit 100 --json number,title,state,labels,body
    ```
    On a close match, ask with `AskUserQuestion` (single select): _update the existing issue_ / _create and link it (`Related to #N` in the body)_ / _create anyway_. Closed matches count: reopening or linking beats duplicating.
-2. **Decision gate**: if the solution depends on a technology or design choice that no ADR in `apps/docs/src/adr/` settles, apply the `to precise` label (section 5) and say in "Proposed solution" that an ADR or investigation is needed. Work must not start on a `to precise` issue: resolve it first, then remove the label (section 8).
+2. **Decision gate**: if the solution depends on a technology or product/UX choice that nothing in `docs/` settles, say in "Proposed solution" that a decision or investigation is needed, and add `needs-design-review` when the open question is product or UX direction (section 5). Work must not start on an undecided issue: resolve it first, then remove the label (section 8).
 3. Read `CLAUDE.md` when the issue concerns a catalogue feature: copy its acceptance criteria verbatim and never invent criteria for it.
 
 ## 4. Template, title and body
@@ -49,33 +49,30 @@ Title: `type: lowercase summary`, no scope by default. Add a scope only to disam
 - Acceptance criteria are observable checks as `- [ ]` boxes. Never write a criterion nobody can verify.
 - Dependencies: `Blocked by #N` text **and** the real relation (section 6).
 - Bug reports: reproducible steps, redacted logs, **never real credentials, tokens or personal data**.
-- Security (label `security` or a `SEC-*` item): add the 7 evidence points from `CLAUDE.md` as an acceptance checklist (Feature, Attack scenario, Reproduction, Observed evidence, Protection, Verification, Limits).
+- Security (relay, E2E encryption, auth, permissions, DNS rebinding; see `SECURITY.md`): add the 7 evidence points as an acceptance checklist (Feature, Attack scenario, Reproduction, Observed evidence, Protection, Verification, Limits).
 
 ## 5. Labels, milestone, assignee, project
 
-**Labels**: only existing ones (`gh label list`). **Never create a label.** Infer silently and combine:
+**Labels**: only existing ones (`gh label list`). **Never create a label.** Labels mirror `getpaseo/paseo`. Infer silently and combine one label from each group that applies:
 
-| Signal                                              | Label                                |
-| --------------------------------------------------- | ------------------------------------ |
-| new capability, `feat`, `chore` that adds something | `enhancement`                        |
-| defect                                              | `bug`                                |
-| docs, ADRs, README                                  | `documentation`                      |
-| test work                                           | `tests`                              |
-| `apps/core`, shared back-end packages               | `server`                             |
-| connector services                                  | `connector`                          |
-| web client                                          | `web-client`                         |
-| Android client                                      | `mobile-client`                      |
-| broker topology, message contracts, outbox          | `messaging`                          |
-| workflow model, validation, engine, hooks           | `workflow`                           |
-| Dockerfile, compose, Kubernetes                     | `deployment`                         |
-| CI                                                  | `ci-cd`                              |
-| OIDC, OAuth, login, tokens                          | `auth`                               |
-| crypto, secrets, SSRF, rate limits                  | `security`                           |
-| WCAG, a11y                                          | `accessibility`                      |
-| translations                                        | `i18n`                               |
-| `.claude/`, skills, agent config                    | `ai-tooling`                         |
-| epic                                                | `epic` (plus the labels of its area) |
-| solution undecided (section 3)                      | `to precise`                         |
+| Group    | Signal                                                                                    | Label                                                                                                      |
+| -------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Kind     | defect, reproducible unintended behaviour                                                 | `bug`                                                                                                      |
+| Kind     | new capability, setting or surface                                                        | `feature`                                                                                                  |
+| Priority | security hole, data loss, or core workflow unusable                                       | `p0`                                                                                                       |
+| Priority | serious issue to investigate or fix next                                                  | `p1`                                                                                                       |
+| Priority | valid useful work with limited impact, or a workaround exists                             | `p2`                                                                                                       |
+| Priority | valid but low urgency                                                                     | `p3`                                                                                                       |
+| Platform | only happens on, or only concerns, one platform (several allowed, none if cross-platform) | `platform:ios`, `platform:android`, `platform:web`, `platform:macos`, `platform:windows`, `platform:linux` |
+| Area     | Paseo plugin API capability for plugin authors (`packages/plugin`, SDK)                   | `plugin-api`                                                                                               |
+| Area     | a community-contributed plugin or extension point (`plugins/`)                            | `plugins`                                                                                                  |
+| Status   | open product/UX question (decision gate, section 3)                                       | `needs-design-review`                                                                                      |
+| Status   | blocked on the reporter for information                                                   | `needs-more-info`                                                                                          |
+
+- Every `bug` and `feature` gets exactly one priority. Pick it from impact; when torn between two, take the lower urgency and say so in the report.
+- Chores, docs, tests and refactors get no kind label (upstream has none for them); they still get a priority.
+- An epic gets the labels of its area; there is no `epic` label, its sub-issues mark it.
+- Never apply the labels owned by maintainers or bots: `triaged`, `diagnosing`, `diagnosed`, `cannot-reproduce`, `needs-maintainer`, `ci-janitor`, `community-notified`. PR-only labels (`size:*`, `touches-protocol`, `product-change`, `missing-*`, `needs-native-test`, `eas-build`, `dependencies`, `javascript`, `rust`, `github_actions`) never go on an issue.
 
 If nothing fits, apply none rather than guess.
 
@@ -125,7 +122,7 @@ Reply with the issue URL(s), title, labels, milestone, assignee (or "unassigned"
 ## 8. Triage and update
 
 - Read the issue first (`gh issue view <n> --json ...`); never overwrite a body blindly. Edit with `gh issue edit <n> --body-file ...`, `--add-label`, `--remove-label`, `--milestone`, `--add-assignee`, `--remove-assignee`.
-- **Scoped now?** When the ADR or investigation behind a `to precise` issue lands: rewrite "Proposed solution" and the criteria, link the ADR, then `--remove-label "to precise"`.
+- **Scoped now?** When the decision or investigation behind an undecided issue lands: rewrite "Proposed solution" and the criteria, link the doc or discussion, then `--remove-label "needs-design-review"` if it was set.
 - Changing a blocker's milestone: re-check the milestones of everything it blocks (section 5).
 - Moving work between epics: remove the old sub-issue link (`DELETE .../issues/<epic>/sub_issues` with `sub_issue_id`) before adding the new one.
 - Never rename or relabel other people's issues without being asked; propose it.

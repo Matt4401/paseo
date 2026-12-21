@@ -45,7 +45,7 @@ Conflicts at any step (branch behind its base, rebase stopping, PR `DIRTY`): inv
   - Test plan: what was actually run or checked. Do not claim tests that were not run.
   - Related issues: filled in step 5.
 - Draft or ready: the default is **draft**. Ask with `AskUserQuestion` (single select) whether to open it as a draft or as a normal PR. Options: "Draft (Recommended)" (description: "Open as a draft, mark ready for review later with `gh pr ready`") and "Normal PR" (description: "Open ready for review right away"). Pass `--draft` to `gh pr create` only when the user picks draft. Ask this in the same `AskUserQuestion` call as the reviewer question (step 6) when possible. Skip it when updating an existing PR (option 1 in step 1), where the draft state is left as is.
-- If the changes touch a security feature (anything labelled `security`, or a `SEC-*` item from CLAUDE.md), append a `## Security evidence` section with the 7 points from CLAUDE.md: Feature, Attack scenario, Reproduction, Observed evidence, Protection, Verification, Limits. Only fill points you can support from the diff; write `TODO` for the rest and say so in your final report.
+- If the changes touch a security feature (relay, E2E encryption, auth, permissions, DNS rebinding; see `SECURITY.md`), append a `## Security evidence` section with 7 points: Feature, Attack scenario, Reproduction, Observed evidence, Protection, Verification, Limits. Only fill points you can support from the diff; write `TODO` for the rest and say so in your final report.
 
 ## 3. Assignee
 
@@ -53,24 +53,39 @@ Always `--assignee @me`. The PR author is the assignee.
 
 ## 4. Labels
 
-Only use labels that already exist (`gh label list`). **Never create a label.** Infer from the diff paths and commit types, apply silently, and combine several when they apply:
+Only use labels that already exist (`gh label list`). **Never create a label.** Labels mirror `getpaseo/paseo`. Infer them from the diff, the commits and the body, apply silently, and combine every row that applies:
 
-| Signal                                                     | Label           |
-| ---------------------------------------------------------- | --------------- |
-| `feat` commits, new capability                             | `enhancement`   |
-| `fix` commits                                              | `bug`           |
-| `docs`, `docs/`, `*.md`, ADRs                              | `documentation` |
-| test files, `test`/`spec`                                  | `tests`         |
-| web client code (Vue/Vite app)                             | `web-client`    |
-| Android/mobile app code                                    | `mobile-client` |
-| Dockerfiles, compose, Kubernetes manifests                 | `deployment`    |
-| `.github/workflows/`, CI config                            | `ci-cd`         |
-| OIDC, OAuth, login, tokens, sessions                       | `auth`          |
-| crypto, secrets, SSRF, rate limits, dependency scanning    | `security`      |
-| WCAG, a11y, audit report                                   | `accessibility` |
-| `.claude/`, `AGENTS.md`, `CLAUDE.md`, skills, agent config | `ai-tooling`    |
+| Signal                                                                                                                | Label                                                                                                      |
+| --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `fix` commits, fixes a defect                                                                                         | `bug`                                                                                                      |
+| `feat` commits, adds a capability, a setting or a surface                                                             | `feature`                                                                                                  |
+| changes what a user sees or how the app behaves (UI, defaults, flows, CLI output), not only internals                 | `product-change`                                                                                           |
+| touches `packages/protocol/` (the backward-compatibility contract applies)                                            | `touches-protocol`                                                                                         |
+| changes the plugin API for plugin authors (`packages/plugin`, plugin SDK surface)                                     | `plugin-api`                                                                                               |
+| changes a community plugin or extension point under `plugins/`                                                        | `plugins`                                                                                                  |
+| changes native-rendered app code (`packages/app` outside `.web.*` / `.electron.*` files, native modules, Expo config) | `needs-native-test`                                                                                        |
+| only concerns one platform (`.ios.*`, `.android.*`, `.web.*`, desktop-only OS code); none when cross-platform         | `platform:ios`, `platform:android`, `platform:web`, `platform:macos`, `platform:windows`, `platform:linux` |
+| updates dependency files (`package.json` versions, `package-lock.json`, `Cargo.toml`, `Cargo.lock`)                   | `dependencies`, plus `javascript` (npm) or `rust` (Cargo)                                                  |
+| changes `.github/workflows/`                                                                                          | `github_actions`                                                                                           |
+| the QA section has no evidence (steps run, screenshots or video for UI)                                               | `missing-qa-evidence`                                                                                      |
+| code changes with no test added or updated                                                                            | `missing-tests`                                                                                            |
+| crosses into product or UX direction the maintainer should decide                                                     | `needs-design-review`                                                                                      |
 
-If nothing fits, apply no label rather than guessing.
+**Size**: always exactly one `size:*` label, from the changed lines (additions + deletions in `git diff --shortstat origin/main...HEAD`), not counting lockfiles and generated files:
+
+| Changed lines | Label     |
+| ------------- | --------- |
+| under 50      | `size:xs` |
+| under 200     | `size:s`  |
+| under 600     | `size:m`  |
+| under 2000    | `size:l`  |
+| 2000 or more  | `size:xl` |
+
+When updating a PR whose size changed, remove the old `size:*` label and add the new one.
+
+Never apply the labels owned by maintainers or bots: `triaged`, `diagnosing`, `diagnosed`, `cannot-reproduce`, `needs-maintainer`, `needs-more-info`, `ci-janitor`, `community-notified`. Add `eas-build` only when the user asks for an EAS build. Priority (`p0`-`p3`) belongs to issues, not PRs.
+
+Docs-only and tooling-only PRs (`docs/`, `.claude/`, skills) get their `size:*` label and nothing else unless another row applies.
 
 ## 5. Related issues
 
