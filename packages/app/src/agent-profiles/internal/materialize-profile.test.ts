@@ -34,6 +34,7 @@ describe("materializeAgentProfile", () => {
       thinkingOptionId: "think-hard",
       options: { web_search: true },
       systemPrompt: "Focus on UI tokens.",
+      profileId: "ui-work",
     });
   });
 
@@ -47,6 +48,7 @@ describe("materializeAgentProfile", () => {
       thinkingOptionId: "",
       options: {},
       systemPrompt: "",
+      profileId: "ui-work",
     });
   });
 

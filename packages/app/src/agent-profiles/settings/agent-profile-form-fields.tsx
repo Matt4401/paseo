@@ -8,6 +8,7 @@ import type {
   ProviderOptions,
 } from "@getpaseo/protocol/agent-types";
 import { readSelectOption, readToggleOption } from "@/agent-controls/option-controls";
+import { AgentLibraryProfileFields } from "@/agent-library/profile-fields";
 import { CombinedModelSelector } from "@/components/combined-model-selector";
 import {
   SettingsCard,
@@ -62,6 +63,8 @@ function canUseSegmentedThinking(options: readonly AgentProfileFormOption[]): bo
 
 export interface AgentProfileFormFieldsProps {
   serverId: string;
+  /** Absent while creating: environment variables belong to a saved profile. */
+  profileId?: string;
   model: AgentProfileFormModel;
   state: AgentProfileFormState;
   controlSize?: ControlSize;
@@ -319,6 +322,7 @@ function AgentProfileAdvancedFields({
  */
 export function AgentProfileFormFields({
   serverId,
+  profileId,
   model,
   state,
   controlSize = "md",
@@ -485,6 +489,9 @@ export function AgentProfileFormFields({
     />
   );
 
+  const supportsSkillSelection =
+    entries?.find((entry) => entry.provider === state.provider)?.skillSelection === true;
+
   return (
     <View style={styles.body}>
       <Field label={t("settings.host.agentProfiles.modelLabel")} testID="agent-profile-model-field">
@@ -548,6 +555,17 @@ export function AgentProfileFormFields({
       ) : (
         advancedFields
       )}
+
+      <AgentLibraryProfileFields
+        serverId={serverId}
+        profileId={profileId}
+        skills={state.skills}
+        mcpServerIds={state.mcpServerIds}
+        supportsSkillSelection={supportsSkillSelection}
+        disabled={state.isSubmitting}
+        onSkillsChange={model.setSkills}
+        onMcpServerIdsChange={model.setMcpServerIds}
+      />
 
       {state.submitError ? (
         <Text style={styles.submitError} testID="agent-profile-submit-error">

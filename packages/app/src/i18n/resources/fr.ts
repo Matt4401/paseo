@@ -1,5 +1,6 @@
 import { en, type TranslationResources } from "./en";
 import { mcpServer } from "./mcp-server";
+import { agentLibrary } from "./agent-library";
 import { pluginSettings } from "./plugin-settings";
 
 export const fr: TranslationResources = {
@@ -4289,4 +4290,5 @@ export const fr: TranslationResources = {
     retry: "Réessayer",
   },
   mcpServer: mcpServer.fr,
+  agentLibrary: agentLibrary.fr,
 };

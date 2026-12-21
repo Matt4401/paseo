@@ -87,6 +87,9 @@ export function normalizeWorkspaceDraftTabSetup(
   const systemPrompt = trimOptionalString(
     typeof record.systemPrompt === "string" ? record.systemPrompt : null,
   );
+  const profileId = trimOptionalString(
+    typeof record.profileId === "string" ? record.profileId : null,
+  );
   return {
     provider,
     cwd,
@@ -97,6 +100,7 @@ export function normalizeWorkspaceDraftTabSetup(
     ),
     providerOptions: isPlainRecord(record.providerOptions) ? { ...record.providerOptions } : {},
     ...(systemPrompt ? { systemPrompt } : {}),
+    ...(profileId ? { profileId } : {}),
   };
 }
 
@@ -188,6 +192,7 @@ function workspaceDraftTabSetupsEqual(
     left.model === right.model &&
     left.thinkingOptionId === right.thinkingOptionId &&
     (left.systemPrompt ?? null) === (right.systemPrompt ?? null) &&
+    (left.profileId ?? null) === (right.profileId ?? null) &&
     recordsShallowEqual(left.providerOptions, right.providerOptions)
   );
 }

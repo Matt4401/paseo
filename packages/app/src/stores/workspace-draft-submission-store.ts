@@ -23,6 +23,7 @@ export interface PendingWorkspaceDraftSubmission {
   thinkingOptionId?: string;
   providerOptions?: Record<string, unknown>;
   systemPrompt?: string;
+  profileId?: string;
   allowEmptyText?: boolean;
 }
 

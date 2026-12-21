@@ -133,6 +133,7 @@ function buildCreateAgentOptions({
     effectiveModelId: string | null;
     effectiveThinkingOptionId: string | null;
     selectedSystemPrompt: string;
+    selectedProfileId: string;
   };
   text: string;
   images?: CreateAgentRequestOptions["images"];
@@ -153,6 +154,7 @@ function buildCreateAgentOptions({
     ...(composerState.selectedSystemPrompt
       ? { systemPrompt: composerState.selectedSystemPrompt }
       : {}),
+    ...(composerState.selectedProfileId ? { profileId: composerState.selectedProfileId } : {}),
     ...(text.trim() ? { initialPrompt: text.trim() } : {}),
     ...(images && images.length > 0 ? { images } : {}),
     ...(attachments.length > 0 ? { attachments } : {}),

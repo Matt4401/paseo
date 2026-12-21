@@ -324,6 +324,7 @@ interface WorkspaceDraftSubmissionConfig {
   thinkingOptionId: string | null;
   providerOptions: Record<string, unknown> | undefined;
   systemPrompt: string | null;
+  profileId: string | null;
   target: WorkspaceTabTarget;
 }
 
@@ -368,6 +369,9 @@ function buildWorkspaceDraftSetupFromComposer(input: {
     ...(input.composerState.selectedSystemPrompt
       ? { systemPrompt: input.composerState.selectedSystemPrompt }
       : {}),
+    ...(input.composerState.selectedProfileId
+      ? { profileId: input.composerState.selectedProfileId }
+      : {}),
   };
 }
 
@@ -401,6 +405,7 @@ function buildComposerInitialValues(input: {
       model: input.initialSetup.model,
       thinkingOptionId: input.initialSetup.thinkingOptionId,
       systemPrompt: input.initialSetup.systemPrompt,
+      profileId: input.initialSetup.profileId,
     };
   }
   return undefined;
@@ -455,6 +460,7 @@ async function createWorkspaceChatAgent(input: CreateChatAgentInput): Promise<Su
       ...(composerState.selectedSystemPrompt
         ? { systemPrompt: composerState.selectedSystemPrompt }
         : {}),
+      ...(composerState.selectedProfileId ? { profileId: composerState.selectedProfileId } : {}),
     },
     ...(Object.keys(composerState.metadata).length > 0 ? { metadata: composerState.metadata } : {}),
     initialPrompt: text,
@@ -567,6 +573,7 @@ function resolveWorkspaceDraftSubmissionConfig(input: {
       thinkingOptionId: initialSetup.thinkingOptionId,
       providerOptions: initialSetup.providerOptions,
       systemPrompt: initialSetup.systemPrompt ?? null,
+      profileId: initialSetup.profileId ?? null,
       target: { kind: "draft", draftId, setup: initialSetup },
     };
   }
@@ -578,6 +585,7 @@ function resolveWorkspaceDraftSubmissionConfig(input: {
     thinkingOptionId: composerState.effectiveThinkingOptionId || null,
     providerOptions: composerState.providerOptions,
     systemPrompt: composerState.selectedSystemPrompt || null,
+    profileId: composerState.selectedProfileId || null,
     target: { kind: "draft", draftId },
   };
 }
@@ -637,6 +645,7 @@ function submitWorkspaceDraft(input: SubmitDraftInput): SubmitOutcome {
     ...(submission.thinkingOptionId ? { thinkingOptionId: submission.thinkingOptionId } : {}),
     ...(submission.providerOptions ? { providerOptions: submission.providerOptions } : {}),
     ...(submission.systemPrompt ? { systemPrompt: submission.systemPrompt } : {}),
+    ...(submission.profileId ? { profileId: submission.profileId } : {}),
     allowEmptyText: true,
     agentCreation: input.agentCreation,
   });

@@ -390,6 +390,7 @@ function AgentProfileDrawerContent({
             <View style={styles.scrollContent}>
               <AgentProfileFormFields
                 serverId={serverId}
+                profileId={profile?.id}
                 model={model}
                 state={state}
                 showInlineIcon={false}

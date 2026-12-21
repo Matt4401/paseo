@@ -100,6 +100,9 @@ export interface AgentProfileFormState {
   color: string;
   systemPrompt: string;
   notes: string;
+  /** Library skills the agent is limited to; null leaves the provider's skills unrestricted. */
+  skills: readonly string[] | null;
+  mcpServerIds: readonly string[];
   provider: string;
   modelId: string;
   modeId: string;
@@ -160,6 +163,8 @@ export interface AgentProfileFormModel {
   setAppearance: (value: { icon: string; color: string }) => void;
   setSystemPrompt: (value: string) => void;
   setNotes: (value: string) => void;
+  setSkills: (value: readonly string[] | null) => void;
+  setMcpServerIds: (value: readonly string[]) => void;
   setProvider: (providerId: string, display: AgentProfileFormDisplay) => void;
   setProviderModel: (
     providerId: string,
@@ -475,6 +480,8 @@ function formDraftFingerprint(state: AgentProfileFormState): string {
     state.thinkingOptionId,
     state.systemPrompt.trim(),
     state.notes.trim(),
+    state.skills,
+    state.mcpServerIds,
     stableOptionsKey(ownOptionsOf(state)),
   ]);
 }
@@ -502,6 +509,9 @@ function buildSubmitValue(state: AgentProfileFormState): AgentProfileValue | nul
     // an older app and preserves the stored prompt; `""` explicitly clears it.
     systemPrompt,
     ...(notes ? { notes } : {}),
+    // Always sent, for the same reason: the daemon keeps what a write leaves out.
+    skills: state.skills ? [...state.skills] : null,
+    mcpServerIds: [...state.mcpServerIds],
   };
 }
 
@@ -539,6 +549,8 @@ function buildInitialState(snapshot: AgentProfileFormSnapshot): AgentProfileForm
     color: profile.color ?? "",
     systemPrompt: profile.systemPrompt ?? "",
     notes: profile.notes ?? "",
+    skills: profile.skills ?? null,
+    mcpServerIds: profile.mcpServerIds ?? [],
     provider,
     modelId,
     modeId: profile.modeId ?? "",
@@ -866,6 +878,9 @@ export function openAgentProfileForm(snapshot: AgentProfileFormSnapshot): AgentP
     setSystemPrompt: (value) =>
       publish((current) => ({ ...current, systemPrompt: value }), { userEdit: true }),
     setNotes: (value) => publish((current) => ({ ...current, notes: value }), { userEdit: true }),
+    setSkills: (value) => publish((current) => ({ ...current, skills: value }), { userEdit: true }),
+    setMcpServerIds: (value) =>
+      publish((current) => ({ ...current, mcpServerIds: value }), { userEdit: true }),
     setProvider: (providerId, display) =>
       publish(
         (current) => {

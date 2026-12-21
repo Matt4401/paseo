@@ -229,6 +229,7 @@ function AgentProfileEditModalContent({
     >
       <AgentProfileFormFields
         serverId={serverId}
+        profileId={profile?.id}
         model={model}
         state={state}
         collapsibleDefaults={collapsibleDefaults ?? mode === "create"}

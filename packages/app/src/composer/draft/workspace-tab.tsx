@@ -53,6 +53,7 @@ interface AutoSubmitConfig {
   thinkingOptionId: string | null;
   providerOptions: Record<string, unknown>;
   systemPrompt: string | null;
+  profileId: string | null;
 }
 
 function resolveAutoSubmitConfig(
@@ -63,6 +64,7 @@ function resolveAutoSubmitConfig(
     thinkingOptionId?: string | null;
     providerOptions?: Record<string, unknown>;
     systemPrompt?: string | null;
+    profileId?: string | null;
   } | null,
 ): AutoSubmitConfig | null {
   if (!pending) return null;
@@ -73,6 +75,7 @@ function resolveAutoSubmitConfig(
     thinkingOptionId: pending.thinkingOptionId ?? null,
     providerOptions: pending.providerOptions ?? {},
     systemPrompt: pending.systemPrompt ?? null,
+    profileId: pending.profileId ?? null,
   };
 }
 
@@ -113,6 +116,7 @@ function resolveDraftCreateConfig(input: {
     effectiveModelId: string | null;
     effectiveThinkingOptionId: string | null;
     selectedSystemPrompt: string;
+    selectedProfileId: string;
     providerOptions: Record<string, unknown> | undefined;
   };
 }) {
@@ -131,6 +135,7 @@ function resolveDraftCreateConfig(input: {
     providerOptions: autoSubmitConfig?.providerOptions ?? composerState.providerOptions,
     systemPrompt:
       autoSubmitConfig?.systemPrompt ?? (composerState.selectedSystemPrompt || undefined),
+    profileId: autoSubmitConfig?.profileId ?? (composerState.selectedProfileId || undefined),
   });
 }
 
@@ -151,6 +156,7 @@ async function submitDraftCreateRequest(input: {
     effectiveModelId: string | null;
     effectiveThinkingOptionId: string | null;
     selectedSystemPrompt: string;
+    selectedProfileId: string;
     providerOptions: Record<string, unknown> | undefined;
     metadata: Record<string, JsonValue>;
   };
@@ -276,6 +282,7 @@ function buildDraftInitialValues(input: {
     model: input.initialSetup.model,
     thinkingOptionId: input.initialSetup.thinkingOptionId,
     systemPrompt: input.initialSetup.systemPrompt,
+    profileId: input.initialSetup.profileId,
   };
 }
 
