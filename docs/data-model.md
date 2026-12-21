@@ -61,6 +61,11 @@ $PASEO_HOME/
 ├── agents/
 │   └── {sanitized-cwd}/
 │       └── {agentId}.json               # One file per agent
+├── agent-library/
+│   ├── skills/{name}/                   # Skills agent profiles pick from
+│   ├── mcp-servers.json                 # Library MCP servers with their secret values (mode 0600)
+│   ├── profile-env.json                 # Environment variables per agent profile (mode 0600)
+│   └── agents/{agentId}/                # Skills copied for one agent; a Claude plugin and a Codex skill root
 ├── schedules/
 │   └── {scheduleId}.json                # One file per schedule
 ├── projects/
@@ -367,6 +372,22 @@ defaults, so both mean none.
 rather than storing something it cannot describe. That is why the client gates the agent profiles
 UI on `server_info.features.agentProfiles` instead of letting a save appear to succeed against an
 older daemon.
+
+A write that leaves out `systemPrompt`, `options`, `skills`, or `mcpServerIds` keeps the stored
+value, because an older app rewrites the whole list without the fields it does not know. Clear them
+with `""`, `{}`, `null`, and `[]`.
+
+### Agent library
+
+An agent created from a profile stores a binding in `config.profile`: the profile id, the names of
+its skills, and its MCP servers without their secret values. Its skills are copied to
+`agent-library/agents/{agentId}/`. Editing the profile or the library therefore changes new agents
+only. Secret values are the exception: they are read from the library at every launch, so they never
+reach the agent record and a rotated key applies on the next launch.
+
+Claude and Codex hide the user's other skills in different ways. Claude takes an allowlist, so the
+repository's skills are named in it. Codex takes a denylist (`skills.config`), built from the user
+skills it reports when the app-server starts.
 
 ### Agent provider Paseo tools
 
