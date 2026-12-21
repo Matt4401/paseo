@@ -643,6 +643,9 @@ function buildSerializableConfig(config: AgentSessionConfig): SerializableAgentC
   if (config.mcpServers) {
     serializable.mcpServers = config.mcpServers;
   }
+  if (config.profile) {
+    serializable.profile = config.profile;
+  }
   return Object.keys(serializable).length ? serializable : null;
 }
 

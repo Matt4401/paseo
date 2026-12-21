@@ -1,3 +1,4 @@
+import type { AgentLibrary } from "../agent-library/index.js";
 import { setImmediate } from "node:timers/promises";
 import type {
   AttachedAgentTool,
@@ -245,6 +246,7 @@ function toSerializableAgentConfig(config: AgentSessionConfig): SerializableAgen
     ...(config.toolPolicy ? { toolPolicy: structuredClone(config.toolPolicy) } : {}),
     ...(config.systemPrompt ? { systemPrompt: config.systemPrompt } : {}),
     ...(config.mcpServers ? { mcpServers: config.mcpServers } : {}),
+    ...(config.profile ? { profile: config.profile } : {}),
   };
 }
 
@@ -647,6 +649,7 @@ export interface AgentManagerOptions {
   terminalManager?: TerminalManager | null;
   mcpBaseUrl?: string;
   mcpTokenRegistry?: AgentMcpTokenRegistry;
+  agentLibrary?: AgentLibrary;
   pluginSessions?: PluginSessionsRuntime;
   paseoToolsEnabled?: boolean;
   paseoToolCatalogFactory?: PaseoToolCatalogFactory;
@@ -1337,6 +1340,7 @@ function buildSwitchTargetSessionConfig(
     ...(source.baseConfig?.toolPolicy ? { toolPolicy: source.baseConfig.toolPolicy } : {}),
     ...(source.baseConfig?.systemPrompt ? { systemPrompt: source.baseConfig.systemPrompt } : {}),
     ...(source.baseConfig?.mcpServers ? { mcpServers: source.baseConfig.mcpServers } : {}),
+    ...(source.baseConfig?.profile ? { profile: source.baseConfig.profile } : {}),
     ...(source.internal ? { internal: true } : {}),
     ...(source.persistedTitle ? { title: source.persistedTitle } : {}),
   });
@@ -1492,6 +1496,7 @@ export class AgentManager {
   private readonly agentStreamCoalescer: AgentStreamCoalescer;
   private mcpBaseUrl: string | null;
   private readonly mcpTokenRegistry: AgentMcpTokenRegistry;
+  private readonly agentLibrary: AgentLibrary | undefined;
   private readonly launchingAgents = new Set<string>();
   private readonly pluginSessions: PluginSessionsRuntime | undefined;
   private paseoToolsEnabled = true;
@@ -1527,6 +1532,7 @@ export class AgentManager {
     this.onWorkspaceStateMayHaveChanged = options?.onWorkspaceStateMayHaveChanged;
     this.mcpBaseUrl = options?.mcpBaseUrl ?? null;
     this.mcpTokenRegistry = options?.mcpTokenRegistry ?? new AgentMcpTokenRegistry();
+    this.agentLibrary = options?.agentLibrary;
     this.configurePaseoTools(options);
     this.resolvePaseoToolPolicy = options.resolvePaseoToolPolicy ?? (() => undefined);
     this.resolveWorkspaceProjectResourceApproval = options.resolveWorkspaceProjectResourceApproval;
@@ -2810,9 +2816,15 @@ export class AgentManager {
     options: CreateAgentOptions,
     registration: CreateAgentRegistrationOptions = { history: "discard" },
   ): Promise<ManagedAgent> {
-    return this.launchAgent(resolvedAgentId, () =>
-      this.createAgentSession(config, resolvedAgentId, options, registration),
-    );
+    return this.launchAgent(resolvedAgentId, async () => {
+      try {
+        return await this.createAgentSession(config, resolvedAgentId, options, registration);
+      } catch (error) {
+        const neverRegistered = config.profileId && !this.agents.has(resolvedAgentId);
+        if (neverRegistered) await this.agentLibrary?.releaseAgent(resolvedAgentId);
+        throw error;
+      }
+    });
   }
 
   private async createAgentSession(
@@ -2822,7 +2834,8 @@ export class AgentManager {
     { history, publishWhenReady }: CreateAgentRegistrationOptions,
   ): Promise<ManagedAgent> {
     this.assertAcceptingAgentRegistrations();
-    config = this.withConvertedOptions(config);
+    const { profileId, ...requestedConfig } = config;
+    config = this.withConvertedOptions(requestedConfig);
     if (this.pluginLifecycle && !config.internal) {
       const sent = exposeFeatureValuesToHook(config);
       const request = await this.pluginLifecycle.before(
@@ -2844,12 +2857,17 @@ export class AgentManager {
           convert: (values) => this.convertLegacyOptions(request.config.provider, values),
         }),
         internal: config.internal,
+        profile: config.profile,
       };
       options = { ...options, env: request.env, metadata: request.metadata ?? options.metadata };
     }
     config = await this.withInheritedToolPolicy(config, options.labels);
     if (history === "keep") this.discardRuntimeState(resolvedAgentId);
     else await this.deleteAgentState(resolvedAgentId);
+    if (profileId) {
+      const profile = await this.requireAgentLibrary().bind(resolvedAgentId, profileId);
+      config = { ...config, profile };
+    }
     const { storedConfig, launchConfig, paseoToolPolicy } = await this.prepareSessionConfig(
       config,
       { env: options?.env },
@@ -2909,6 +2927,11 @@ export class AgentManager {
       );
     }
     return agent;
+  }
+
+  private requireAgentLibrary(): AgentLibrary {
+    if (!this.agentLibrary) throw new Error("Agent library is not configured");
+    return this.agentLibrary;
   }
 
   private buildCreateSessionOptions(options?: {
@@ -8079,6 +8102,7 @@ export class AgentManager {
   private async discardRetainedAgentState(agentId: string): Promise<void> {
     const removed = await this.providerSubagents.deleteParent(agentId);
     this.discardRuntimeState(agentId);
+    await this.agentLibrary?.releaseAgent(agentId);
     for (const event of removed) this.publishProviderSubagent(event);
   }
 
@@ -10127,13 +10151,22 @@ export class AgentManager {
       // launchAgent discards this open when the wrap is refused, so a running session keeps its tools.
       if (wrap) await requireLaunchWrap(client);
     }
+    const profile = await this.resolveProfileLaunch({
+      agentId,
+      config: storedConfig,
+      isInteractive: toolSupport.isInteractive,
+      supportsSkills: clientCapabilities.supportsSkillSelection === true,
+      pluginMcpServers: mcpServers,
+    });
     const launchContext: AgentLaunchContext = {
       agentId,
       wrap,
       ...pluginPromptContext(appendSystemPrompt),
-      mcpServers,
+      mcpServers: profile.mcpServers,
       mcpServerOwners,
+      skills: profile.skills,
       env: {
+        ...profile.env,
         ...env,
         ...agentIdentityEnv({ agentId, cwd, opening }),
       },
@@ -10146,6 +10179,32 @@ export class AgentManager {
     });
     await this.attachProjectResourceApproval(launchContext, cwd, opening);
     return { launchContext, paseoToolsDelivery: toolSupport.delivery };
+  }
+
+  /**
+   * What the agent's profile adds to this launch, on top of the plugins' MCP servers. Reading history runs no turn, so it takes only
+   * the environment, which can decide where the provider keeps its sessions.
+   */
+  private async resolveProfileLaunch(options: {
+    agentId: string;
+    config: AgentSessionConfig;
+    isInteractive: boolean;
+    supportsSkills: boolean;
+    pluginMcpServers: AgentSessionConfig["mcpServers"];
+  }): Promise<Pick<AgentLaunchContext, "env" | "mcpServers" | "skills">> {
+    const { agentId, config, pluginMcpServers } = options;
+    if (!config.profile) return { mcpServers: pluginMcpServers };
+    const launch = await this.requireAgentLibrary().resolveLaunch(agentId, config.profile);
+    if (!options.isInteractive) return { env: launch.env, mcpServers: pluginMcpServers };
+    if (launch.skills && !options.supportsSkills) {
+      throw new Error(`Provider '${config.provider}' does not support skills chosen per agent`);
+    }
+    for (const name of Object.keys(launch.mcpServers)) {
+      if (config.mcpServers?.[name] || pluginMcpServers?.[name]) {
+        throw new Error(`MCP server '${name}' from the agent profile is already configured`);
+      }
+    }
+    return { ...launch, mcpServers: { ...pluginMcpServers, ...launch.mcpServers } };
   }
 
   private async attachProjectResourceApproval(

@@ -215,6 +215,25 @@
               },
               "notes": {
                 "type": "string"
+              },
+              "skills": {
+                "anyOf": [
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "mcpServerIds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
               }
             },
             "required": ["id", "name", "provider"],

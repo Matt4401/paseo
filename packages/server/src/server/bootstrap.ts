@@ -1,3 +1,4 @@
+import { createAgentLibrary } from "./agent-library/index.js";
 import { createRealpathAwarePathMatcher } from "../utils/path.js";
 import { unarchiveWorkspaceAgents } from "./workspace-archive-service.js";
 import { createRestartRecovery } from "./agent/restart-recovery/index.js";
@@ -771,6 +772,16 @@ async function assemblePaseoDaemon({
       },
     },
   });
+  const agentLibrary = createAgentLibrary({
+    paseoHome: config.paseoHome,
+    getProfiles: () => daemonConfigStore.get().agentProfiles ?? [],
+  });
+  daemonConfigStore.onFieldChange("agentProfiles", () => {
+    const profileIds = (daemonConfigStore.get().agentProfiles ?? []).map((profile) => profile.id);
+    void agentLibrary.retainProfiles(profileIds).catch((error) => {
+      logger.error({ err: error }, "Failed to delete the environment of removed agent profiles");
+    });
+  });
   const orchestrationSkills = createOrchestrationSkills(daemonConfigStore);
   void orchestrationSkills.autoUpdate().catch((error) => {
     logger.error({ err: error }, "Failed to maintain orchestration skills at startup");
@@ -1276,6 +1287,7 @@ async function assemblePaseoDaemon({
     wsServer?.resolveVoiceCallerContext(agentId)?.enableVoiceTools === true;
   const initialAgentManagerState = providerSnapshotManager.getAgentManagerProviderState();
   const agentManager = new AgentManager({
+    agentLibrary,
     pluginLifecycle: pluginRuntime,
     pluginSessions: pluginRuntime,
     clients: initialAgentManagerState.clients,
@@ -2468,6 +2480,7 @@ async function assemblePaseoDaemon({
               mcpServer,
               workspaceArchiveFactory,
               projectIconStore,
+              agentLibrary,
             );
             pluginRuntime.bindPaseoSessionHost(wsServer);
             await pluginRuntime.start();

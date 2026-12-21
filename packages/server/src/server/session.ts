@@ -1,3 +1,5 @@
+import type { AgentLibrary } from "./agent-library/index.js";
+import { dispatchAgentLibraryMessage } from "./agent-library/session-rpc.js";
 import { findCheckoutMatchingWorkspace } from "./session/workspace-checkout/index.js";
 import { DiffSession } from "./diff/index.js";
 import pLimit from "p-limit";
@@ -754,6 +756,7 @@ export interface SessionOptions {
     checkAgentMessageBefore?: import("./plugins/lifecycle/index.js").PluginLifecycle["checkAgentMessageBefore"];
   };
   orchestrationSkills?: import("./orchestration-skills/index.js").OrchestrationSkills;
+  agentLibrary?: AgentLibrary;
   mcpBaseUrl?: string | null;
   stt: Resolvable<SpeechToTextProvider | null>;
   sttLanguage?: string;
@@ -1051,6 +1054,7 @@ export class Session {
     return this.pluginRuntime ?? null;
   }
   private readonly orchestrationSkills: SessionOptions["orchestrationSkills"];
+  private readonly agentLibrary: SessionOptions["agentLibrary"];
   private unsubscribeAgentEvents: (() => void) | null = null;
   private unsubscribeProjectMutations: (() => void) | null = null;
   private unsubscribePluginChanges: (() => void) | null = null;
@@ -1173,6 +1177,7 @@ export class Session {
       daemonConfigStore,
       pluginRuntime,
       orchestrationSkills,
+      agentLibrary,
       stt,
       sttLanguage,
       tts,
@@ -1260,6 +1265,7 @@ export class Session {
     });
     this.pluginRuntime = pluginRuntime;
     this.orchestrationSkills = orchestrationSkills;
+    this.agentLibrary = agentLibrary;
     this.sessionLogger = logger.child({
       module: "session",
       clientId: this.clientId,
@@ -3740,7 +3746,7 @@ export class Session {
       this.dispatchWorkspaceLifecycleMessage(msg) ??
       this.dispatchWorkspaceFileMessage(msg, source) ??
       this.dispatchProviderMessage(msg) ??
-      this.dispatchOrchestrationSkillsMessage(msg) ??
+      this.dispatchAgentSetupMessage(msg) ??
       this.dispatchPluginDirectoryMessage(msg) ??
       this.dispatchPluginMessage(msg) ??
       this.dispatchPluginRpcMessage(msg) ??
@@ -3787,6 +3793,19 @@ export class Session {
       default:
         return undefined;
     }
+  }
+
+  private dispatchAgentSetupMessage(msg: SessionInboundMessage): Promise<void> | undefined {
+    return this.dispatchOrchestrationSkillsMessage(msg) ?? this.dispatchAgentLibrary(msg);
+  }
+
+  private dispatchAgentLibrary(message: SessionInboundMessage): Promise<void> | undefined {
+    if (!this.agentLibrary) return undefined;
+    return dispatchAgentLibraryMessage({
+      library: this.agentLibrary,
+      message,
+      emit: (outbound) => this.emit(outbound),
+    });
   }
 
   private dispatchOrchestrationSkillsMessage(

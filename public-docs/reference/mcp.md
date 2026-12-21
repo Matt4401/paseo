@@ -45,16 +45,7 @@ Lists available models and thinking options for a provider.
 
 Returns the host's saved agent profiles (`profiles`) with notes and launch settings. When host usage reporting is enabled, includes a top-level `usage` map keyed by Report ID and attaches matching `usageReportIds` to each profile. Takes no parameters.
 
-`create_agent` has no `profile` parameter. Copy values from the selected profile into `create_agent` (call `list_models` first if the profile omits `model`):
-
-| Profile field                   | `create_agent` field                    |
-| ------------------------------- | --------------------------------------- |
-| `provider` and optional `model` | `provider` as `provider/model`          |
-| `modeId`                        | `settings.modeId`                       |
-| `thinkingOptionId`              | `settings.thinkingOptionId`             |
-| `systemPrompt`                  | `settings.systemPrompt`                 |
-| `options`                       | `settings.features`                     |
-| `notes`                         | Selection guidance for the orchestrator |
+Pass a profile's `id` as `profile` to `create_agent`, instead of `provider`. The agent gets the profile's provider, model, settings, instructions, skills, MCP servers and environment. Values in `settings` override the profile's. `notes` is selection guidance for the orchestrator.
 
 :::
 
@@ -170,18 +161,19 @@ Archives a workspace and its sessions. If archiving would interrupt work or dele
 
 Creates an agent and starts its initial turn asynchronously (returns without waiting for completion). In agent scope, omitting `workspaceId` attaches the agent as a subagent in the caller's workspace; in top-level scope, omitting `workspaceId` creates a new local workspace.
 
-| Parameter       | Type                     | Required | Description                                                                                                                                              |
-| --------------- | ------------------------ | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `title`         | `string`                 | Yes      | Short descriptive title (1–60 characters).                                                                                                               |
-| `provider`      | `string`                 | Yes      | Required `provider/model` pair (for example `codex/gpt-5.4`).                                                                                            |
-| `initialPrompt` | `string`                 | Yes      | First task to run immediately after creation.                                                                                                            |
-| `workspaceId`   | `string`                 | No       | Existing workspace ID.                                                                                                                                   |
-| `labels`        | `Record<string, string>` | No       | Labels to set on the agent.                                                                                                                              |
-| `settings`      | `object`                 | No       | Initial runtime settings: `{ modeId?, thinkingOptionId?, features?, systemPrompt? }`.                                                                    |
-| `background`    | `boolean`                | No       | Hide from tabs, default lists, subagent track, and notifications. Inherits caller visibility when omitted.                                               |
-| `detached`      | `boolean`                | No       | Agent-scoped: create an independent agent with no parent link or archive cascade. Default: `false`. Setting `true` flips default `subscribe` to `false`. |
-| `subscribe`     | `boolean`                | No       | Agent-scoped: create a durable lifecycle subscription. Default: `true` for attached subagents, `false` when `detached: true` or in top-level scope.      |
-| `serverId`      | `string`                 | No       | Destination host ID from `list_hosts`. Omit for this host.                                                                                               |
+| Parameter       | Type                     | Required    | Description                                                                                                                                              |
+| --------------- | ------------------------ | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`         | `string`                 | Yes         | Short descriptive title (1–60 characters).                                                                                                               |
+| `provider`      | `string`                 | Conditional | `provider/model` pair (for example `codex/gpt-5.4`). Required unless `profile` is set.                                                                   |
+| `profile`       | `string`                 | Conditional | Agent profile ID from `list_profiles`. Replaces `provider`.                                                                                              |
+| `initialPrompt` | `string`                 | Yes         | First task to run immediately after creation.                                                                                                            |
+| `workspaceId`   | `string`                 | No          | Existing workspace ID.                                                                                                                                   |
+| `labels`        | `Record<string, string>` | No          | Labels to set on the agent.                                                                                                                              |
+| `settings`      | `object`                 | No          | Initial runtime settings: `{ modeId?, thinkingOptionId?, features?, systemPrompt? }`.                                                                    |
+| `background`    | `boolean`                | No          | Hide from tabs, default lists, subagent track, and notifications. Inherits caller visibility when omitted.                                               |
+| `detached`      | `boolean`                | No          | Agent-scoped: create an independent agent with no parent link or archive cascade. Default: `false`. Setting `true` flips default `subscribe` to `false`. |
+| `subscribe`     | `boolean`                | No          | Agent-scoped: create a durable lifecycle subscription. Default: `true` for attached subagents, `false` when `detached: true` or in top-level scope.      |
+| `serverId`      | `string`                 | No          | Destination host ID from `list_hosts`. Omit for this host.                                                                                               |
 
 :::
 

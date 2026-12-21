@@ -1,3 +1,4 @@
+import type { AgentProfileBinding, AgentSkillSet } from "../agent-library/index.js";
 import type { TimelineDelivery } from "./timeline-delivery.js";
 export type { TimelineDelivery } from "./timeline-delivery.js";
 import {
@@ -219,6 +220,8 @@ export interface AgentCapabilityFlags {
   supportsNativePaseoTools?: boolean;
   /** When false, launch-only `pluginAppendSystemPrompt` instructions are ignored by this provider. */
   supportsAppendSystemPrompt?: boolean;
+  /** The provider can limit a session to skills chosen for it. */
+  supportsSkillSelection?: boolean;
   supportsReasoningStream: boolean;
   supportsToolInvocations: boolean;
   supportsRewindConversation?: boolean;
@@ -790,6 +793,10 @@ export interface AgentSessionConfig {
   providerOptions?: ProviderOptions;
   toolPolicy?: ToolPolicy;
   mcpServers?: Record<string, McpServerConfig>;
+  /** Creation input only: the manager replaces it with `profile`. */
+  profileId?: string;
+  /** What the agent keeps from the profile that created it. */
+  profile?: AgentProfileBinding;
   /**
    * Internal agents are hidden from listings and don't trigger notifications.
    * They are used for ephemeral system tasks like commit/PR generation.
@@ -803,6 +810,8 @@ export interface AgentLaunchContext {
   /** Launch-only plugin MCP servers and their owners; never persisted. */
   mcpServers?: Record<string, McpServerConfig>;
   mcpServerOwners?: Record<string, string>;
+  /** Library skills to offer beside the repository's, hiding the user's others. */
+  skills?: AgentSkillSet;
   agentId?: string;
   env?: Record<string, string>;
   /** Spawn the harness as `[...wrap, command, ...args]`. Selected by a plugin hook; never persisted. */

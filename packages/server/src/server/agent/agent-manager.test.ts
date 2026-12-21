@@ -1,3 +1,4 @@
+import { createAgentLibrary } from "../agent-library/index.js";
 import type { AttachedAgentTool, PluginSessionsRuntime } from "../plugins/agent-tools.js";
 import { createIdleRuntimeCleanup } from "./idle-runtime-cleanup/index.js";
 import {
@@ -7,7 +8,15 @@ import {
 } from "./agent-messages/index.js";
 import { expect, test, vi, onTestFinished } from "vitest";
 import { spawn } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+  readdirSync,
+  existsSync,
+} from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { randomUUID } from "node:crypto";
@@ -22304,5 +22313,118 @@ describe("persisted session truth (capabilities, modes, commands)", () => {
     } finally {
       await manager.closeAgent(created.id).catch(() => undefined);
     }
+  });
+});
+
+describe("agents created from a profile", () => {
+  class ProfileClient extends TestAgentClient {
+    override readonly capabilities;
+    readonly launches: Array<{ config: Partial<AgentSessionConfig>; context: AgentLaunchContext }> =
+      [];
+
+    constructor(supportsSkillSelection: boolean) {
+      super("codex");
+      this.capabilities = {
+        ...TEST_CAPABILITIES,
+        supportsMcpServers: true,
+        supportsSkillSelection,
+      };
+    }
+
+    override async createSession(
+      config: AgentSessionConfig,
+      context: AgentLaunchContext = {},
+    ): Promise<AgentSession> {
+      this.launches.push({ config, context });
+      const session = new TestAgentSession(config);
+      Object.assign(session, { capabilities: this.capabilities });
+      return session;
+    }
+
+    override async resumeSession(
+      handle: AgentPersistenceHandle,
+      config: Partial<AgentSessionConfig> = {},
+      context: AgentLaunchContext = {},
+    ): Promise<AgentSession> {
+      this.launches.push({ config, context });
+      return super.resumeSession(handle, config, context);
+    }
+  }
+
+  function setup(options: { supportsSkillSelection: boolean }) {
+    const workdir = mkdtempSync(join(tmpdir(), "agent-manager-profile-"));
+    const library = createAgentLibrary({
+      paseoHome: join(workdir, "home"),
+      home: join(workdir, "user"),
+      getProfiles: () => [
+        { id: "reviewer", name: "Reviewer", provider: "codex", skills: ["review"] },
+      ],
+    });
+    const client = new ProfileClient(options.supportsSkillSelection);
+    const storage = new AgentStorage(join(workdir, "agents"), logger);
+    const manager = new AgentManager({
+      clients: { codex: client },
+      registry: storage,
+      agentLibrary: library,
+      logger,
+    });
+    const agentsDirectory = join(workdir, "home", "agent-library", "agents");
+    return { workdir, library, client, storage, manager, agentsDirectory };
+  }
+
+  test("launches with the profile's skills and secrets, and stores no secret", async () => {
+    const { workdir, library, client, storage, manager, agentsDirectory } = setup({
+      supportsSkillSelection: true,
+    });
+    await library.saveSkill({
+      content: "---\nname: review\ndescription: Reviews\n---\n",
+      create: true,
+    });
+    await library.setProfileEnv("reviewer", { API_KEY: "top-secret" });
+
+    const agent = await manager.createAgent(
+      { provider: "codex", cwd: workdir, profileId: "reviewer" },
+      undefined,
+      { workspaceId: undefined },
+    );
+    await manager.reloadAgentSession(agent.id);
+
+    expect(client.launches).toHaveLength(2);
+    for (const { context } of client.launches) {
+      expect(context.env?.API_KEY).toBe("top-secret");
+      expect(context.skills).toEqual({
+        names: ["review"],
+        directory: join(agentsDirectory, agent.id),
+      });
+    }
+    await storage.flush();
+    const stored = await storage.get(agent.id);
+    expect(stored?.config?.profile).toEqual({
+      profileId: "reviewer",
+      skills: ["review"],
+      mcpServers: [],
+    });
+    expect(JSON.stringify(stored)).not.toContain("top-secret");
+
+    await manager.deleteAgentState(agent.id);
+    expect(existsSync(join(agentsDirectory, agent.id))).toBe(false);
+  });
+
+  test("refuses a provider that cannot limit skills and leaves nothing behind", async () => {
+    const { workdir, library, client, manager, agentsDirectory } = setup({
+      supportsSkillSelection: false,
+    });
+    await library.saveSkill({
+      content: "---\nname: review\ndescription: Reviews\n---\n",
+      create: true,
+    });
+
+    await expect(
+      manager.createAgent({ provider: "codex", cwd: workdir, profileId: "reviewer" }, undefined, {
+        workspaceId: undefined,
+      }),
+    ).rejects.toThrow("does not support skills chosen per agent");
+    expect(client.launches).toEqual([]);
+    expect(readdirSync(agentsDirectory)).toEqual([]);
   });
 });

@@ -191,6 +191,7 @@ import { execCommand } from "../../../../utils/spawn.js";
 import { composeSystemPromptParts } from "../../system-prompt.js";
 import { createPaseoMcpServer } from "../../mcp-server.js";
 import { PASEO_MCP_SERVER_NAME } from "../../runtime-mcp-config.js";
+import { claudeSkillOptions } from "./skill-selection.js";
 import type { PaseoToolCatalog } from "../../tools/types.js";
 
 const fsPromises = promises;
@@ -478,6 +479,7 @@ interface ClaudeMcpLaunchPlan {
 }
 
 const CLAUDE_CAPABILITIES: AgentCapabilityFlags = {
+  supportsSkillSelection: true,
   supportsStreaming: true,
   supportsSessionPersistence: true,
   supportsSessionListing: true,
@@ -635,6 +637,7 @@ interface ClaudeAgentSessionOptions {
   launchEnv?: Record<string, string>;
   wrap?: AgentLaunchContext["wrap"];
   paseoTools?: PaseoToolCatalog;
+  skills?: AgentLaunchContext["skills"];
   persistSession?: boolean;
   logger: Logger;
   queryFactory?: ClaudeQueryFactory;
@@ -1971,6 +1974,7 @@ export class ClaudeAgentClient implements AgentClient {
       launchEnv: launchContext?.env,
       wrap: launchContext?.wrap,
       paseoTools: launchContext?.paseoTools,
+      skills: launchContext?.skills,
       persistSession: options?.persistSession,
       logger: this.logger,
       queryFactory: this.queryFactory,
@@ -2003,6 +2007,7 @@ export class ClaudeAgentClient implements AgentClient {
       launchEnv: launchContext?.env,
       wrap: launchContext?.wrap,
       paseoTools: launchContext?.paseoTools,
+      skills: launchContext?.skills,
       logger: this.logger,
       queryFactory: this.queryFactory,
       resolveBinary: this.resolveBinary,
@@ -2712,6 +2717,7 @@ class ClaudeAgentSession implements AgentSession {
 
   private readonly config: ClaudeAgentConfig;
   private readonly launchEnv?: Record<string, string>;
+  private readonly skills: AgentLaunchContext["skills"];
   private readonly wrap?: AgentLaunchContext["wrap"];
   private readonly paseoTools?: PaseoToolCatalog;
   private readonly agentId?: string;
@@ -2860,6 +2866,7 @@ class ClaudeAgentSession implements AgentSession {
   constructor(config: ClaudeAgentConfig, options: ClaudeAgentSessionOptions) {
     this.config = config;
     this.launchEnv = options.launchEnv;
+    this.skills = options.skills;
     this.wrap = options.wrap;
     this.paseoTools = options.paseoTools;
     this.agentId = options.agentId;
@@ -4726,6 +4733,8 @@ class ClaudeAgentSession implements AgentSession {
       base.mcpServersDelivery = mcpPlan.mcpServersDelivery;
     }
 
+    await this.applySkillSelection(base);
+
     if (this.config.model) {
       base.model = this.config.model;
     }
@@ -4744,6 +4753,13 @@ class ClaudeAgentSession implements AgentSession {
       promptSnapshot,
       mcpPlan,
     };
+  }
+
+  private async applySkillSelection(options: ClaudeOptions): Promise<void> {
+    if (!this.skills) return;
+    const { plugins, skills } = await claudeSkillOptions(this.skills, this.config.cwd);
+    options.plugins = [...(options.plugins ?? []), ...plugins];
+    options.skills = skills;
   }
 
   private async resolveMcpServersForLaunch(params: {

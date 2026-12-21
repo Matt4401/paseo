@@ -23,6 +23,7 @@ import { AGENT_MODE_OBJECT_SCHEMA } from "./provider-catalog-cache.js";
 import { AgentOwnerSchema, daemonExecutionKey, type DaemonAgentOwner } from "./agent-owner.js";
 import { controlsFromFeatures } from "@getpaseo/protocol/option-controls";
 import { foldFeatureValues } from "./option-controls.js";
+import { AgentProfileBindingSchema } from "../agent-library/index.js";
 
 const SERIALIZABLE_CONFIG_SCHEMA = z
   .object({
@@ -48,6 +49,7 @@ const SERIALIZABLE_CONFIG_SCHEMA = z
       .optional(),
     systemPrompt: z.string().nullable().optional(),
     mcpServers: z.record(z.string(), z.any()).nullable().optional(),
+    profile: AgentProfileBindingSchema.nullable().optional(),
   })
   .nullable()
   .optional();
@@ -69,6 +71,7 @@ const STORED_CAPABILITY_FLAGS_SCHEMA: z.ZodType<AgentCapabilityFlags> = z
     supportsHttpMcpServers: z.boolean().optional(),
     supportsNativePaseoTools: z.boolean().optional(),
     supportsAppendSystemPrompt: z.boolean().optional(),
+    supportsSkillSelection: z.boolean().optional(),
     supportsReasoningStream: z.boolean(),
     supportsToolInvocations: z.boolean(),
     supportsRewindConversation: z.boolean().optional(),
@@ -146,6 +149,7 @@ export type SerializableAgentConfig = Pick<
   | "toolPolicy"
   | "systemPrompt"
   | "mcpServers"
+  | "profile"
 >;
 
 type RawStoredAgentRecord = z.infer<typeof RAW_STORED_AGENT_SCHEMA>;
