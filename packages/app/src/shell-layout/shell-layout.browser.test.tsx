@@ -109,6 +109,7 @@ const FOOTER_LABELS = {
   addProject: "Add project",
   hosts: "Hosts",
   schedules: "Schedules",
+  tickets: "Tickets",
   archived: "Archived",
   settings: "Settings",
   searchHosts: "Search hosts",
@@ -147,6 +148,7 @@ function SidebarFooterHarness({
               <SidebarFooter
                 handleOpenProject={NOOP}
                 handleSchedules={NOOP}
+                handleTickets={NOOP}
                 handleArchived={NOOP}
                 handleSettings={NOOP}
                 labels={FOOTER_LABELS}
@@ -174,6 +176,7 @@ function SyncShellHarness({ queryClient }: { queryClient: QueryClient }) {
           <SidebarFooter
             handleOpenProject={NOOP}
             handleSchedules={NOOP}
+            handleTickets={NOOP}
             handleArchived={NOOP}
             handleSettings={NOOP}
             labels={FOOTER_LABELS}

@@ -4,6 +4,7 @@ import { SidebarViewSlot, useIsDefaultSidebarViewShown } from "@/plugins/sidebar
 import { useAddHost } from "@/hosts/add-host";
 import type { LucideIcon } from "lucide-react-native";
 import Archive from "lucide-react-native/icons/archive";
+import SquareKanban from "lucide-react-native/icons/square-kanban";
 import FolderPlus from "lucide-react-native/icons/folder-plus";
 import GitBranch from "lucide-react-native/icons/git-branch";
 import Server from "lucide-react-native/icons/server";
@@ -100,6 +101,7 @@ import { useCloseAgentListGesture } from "@/mobile-panels/gestures";
 import { MobilePanelOverlay } from "@/mobile-panels/presentation";
 import {
   buildSchedulesRoute,
+  buildTicketsRoute,
   buildSettingsHostSectionRoute,
   buildSettingsSectionRoute,
 } from "@/utils/host-routes";
@@ -145,6 +147,7 @@ interface SidebarLabels {
   hosts: string;
   newWorkspace: string;
   schedules: string;
+  tickets: string;
   search: string;
   settings: string;
   searchHosts: string;
@@ -251,6 +254,11 @@ export const LeftSidebar = memo(function LeftSidebar({ active }: { active: boole
     router.push(buildSchedulesRoute());
   }, [closeSidebar]);
 
+  const handleTickets = useCallback(() => {
+    closeSidebar();
+    router.push(buildTicketsRoute());
+  }, [closeSidebar]);
+
   const labels = useMemo(
     (): SidebarLabels => ({
       addProject: t("sidebar.actions.addProject"),
@@ -258,6 +266,7 @@ export const LeftSidebar = memo(function LeftSidebar({ active }: { active: boole
       hosts: t("sidebar.actions.hosts"),
       newWorkspace: t(builtinSidebarNavLabelKey("new-workspace")),
       schedules: t(builtinSidebarNavLabelKey("schedules")),
+      tickets: t("tickets.title"),
       search: t(builtinSidebarNavLabelKey("search")),
       settings: t("sidebar.actions.settings"),
       searchHosts: t("sidebar.host.searchPlaceholder"),
@@ -385,6 +394,7 @@ export const LeftSidebar = memo(function LeftSidebar({ active }: { active: boole
               handleOpenProject={handleOpenProject}
               handleArchived={handleArchived}
               handleSchedules={handleSchedules}
+              handleTickets={handleTickets}
               handleSettings={handleSettings}
               labels={labels}
               handleAddHost={handleAddHost}
@@ -407,6 +417,7 @@ export const LeftSidebar = memo(function LeftSidebar({ active }: { active: boole
       handleOpenHostSettings,
       handleOpenProject,
       handleSchedules,
+      handleTickets,
       handleSettings,
       hasDesktopNavRows,
       isCompactLayout,
@@ -684,6 +695,7 @@ export function SidebarFooter({
   handleOpenProject,
   handleArchived,
   handleSchedules,
+  handleTickets,
   handleSettings,
   labels,
   handleAddHost,
@@ -694,12 +706,14 @@ export function SidebarFooter({
   handleOpenProject: () => void;
   handleArchived: () => void;
   handleSchedules: () => void;
+  handleTickets: () => void;
   handleSettings: () => void;
   labels: {
     addProject: string;
     archived: string;
     hosts: string;
     schedules: string;
+    tickets: string;
     settings: string;
     searchHosts: string;
     usage: string;
@@ -776,6 +790,14 @@ export function SidebarFooter({
               onOpenHostSettings={handleOpenHostSettings}
             />
           ) : null}
+          {isInline("tickets") ? (
+            <FooterIconButton
+              onPress={handleTickets}
+              testID="sidebar-tickets"
+              label={labels.tickets}
+              icon={SquareKanban}
+            />
+          ) : null}
           {isInline("schedules") ? (
             <FooterIconButton
               onPress={handleSchedules}
@@ -814,6 +836,7 @@ export function SidebarFooter({
               onAddProject={handleOpenProject}
               onArchived={handleArchived}
               onSchedules={handleSchedules}
+              onTickets={handleTickets}
               onSettings={handleSettings}
               onAddHost={handleAddHost}
               onManageHosts={handleManageHosts}

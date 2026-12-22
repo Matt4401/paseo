@@ -1,3 +1,4 @@
+import SquareKanban from "lucide-react-native/icons/square-kanban";
 import { scheduleKeywords } from "./schedules";
 import { useMemo } from "react";
 import { router, type Href } from "expo-router";
@@ -34,6 +35,7 @@ import { copyToClipboard } from "@/utils/copy-to-clipboard";
 import {
   buildNewWorkspaceRoute,
   buildSchedulesRoute,
+  buildTicketsRoute,
   buildSettingsRoute,
 } from "@/utils/host-routes";
 import type { CommandCenterContribution, CommandCenterIconProps } from "./contributions";
@@ -69,6 +71,7 @@ const ThemedArrowLeftRight = withUnistyles(ArrowLeftRight, (theme) => ({
 }));
 const BrowserHostCopyIcon = getCommandCenterIcon(Copy);
 const ThemeIcon = getCommandCenterIcon(Palette);
+const TicketsIcon = getCommandCenterIcon(SquareKanban);
 
 function PlusIcon({ size }: CommandCenterIconProps) {
   return <ThemedPlus size={size} strokeWidth={2.4} />;
@@ -125,6 +128,7 @@ export function CommandCenterRootActions() {
   const { open: openImportSession, sheet: importSessionSheet } = useImportSession();
   const settingsRoute = useMemo<Href>(() => buildSettingsRoute(), []);
   const homeRoute = useMemo<Href>(() => buildNewWorkspaceRoute(), []);
+  const ticketsRoute = useMemo<Href>(() => buildTicketsRoute(), []);
   const schedulesRoute = useMemo<Href>(() => buildSchedulesRoute(), []);
   const setShortcutsDialogOpen = useKeyboardShortcutsStore((state) => state.setShortcutsDialogOpen);
   // Narrow selector on purpose: a whole-store subscription would re-register every root action
@@ -233,6 +237,24 @@ export function CommandCenterRootActions() {
           title: t("shell.commandCenter.home"),
           sectionTitle: t("shell.commandCenter.actions"),
           icon: HomeIcon,
+        },
+      },
+      {
+        id: "tickets",
+        group: "actions",
+        groupRank: 0,
+        rank: 4,
+        keywords: ["tickets", "kanban", "board", "tasks"],
+        visibility: "always",
+        run: () => {
+          clearCommandCenterFocusRestoreElement();
+          router.push(ticketsRoute);
+        },
+        presentation: {
+          kind: "action",
+          title: t("tickets.title"),
+          sectionTitle: t("shell.commandCenter.actions"),
+          icon: TicketsIcon,
         },
       },
       {
@@ -392,6 +414,7 @@ export function CommandCenterRootActions() {
     openAddProject,
     openImportSession,
     schedulesRoute,
+    ticketsRoute,
     setGroupMode,
     setShortcutsDialogOpen,
     settingsRoute,

@@ -1,6 +1,7 @@
 import { en, type TranslationResources } from "./en";
 import { mcpServer } from "./mcp-server";
 import { agentLibrary } from "./agent-library";
+import { tickets } from "./tickets";
 import { pluginSettings } from "./plugin-settings";
 
 export const ja: TranslationResources = {
@@ -4173,4 +4174,5 @@ export const ja: TranslationResources = {
   },
   mcpServer: mcpServer.ja,
   agentLibrary: agentLibrary.ja,
+  tickets: tickets.ja,
 } as const;
