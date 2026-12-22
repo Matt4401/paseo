@@ -160,6 +160,10 @@ test("a per-Nightly v<version> tag starts zero tag-triggered workflows across Gi
   assert.deepEqual(startedWorkflows({ name: "push", tag: NIGHTLY_TAG }), []);
 });
 
+test("a fork release tag starts no upstream release workflow", () => {
+  assert.deepEqual(startedWorkflows({ name: "push", tag: "fork-v0.22.3" }), []);
+});
+
 test("publishing or editing a Nightly prerelease deploys nothing", () => {
   const release = { tag_name: NIGHTLY_TAG, prerelease: true, draft: false };
   for (const action of ["created", "published", "prereleased", "edited", "released"]) {
