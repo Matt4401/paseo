@@ -40,6 +40,7 @@ describe("deriveRouteLocationFromRootState", () => {
       isSettingsRoot: false,
       isNewWorkspaceRoute: false,
       isSchedulesRoute: false,
+      isTicketsRoute: false,
       atStartupIndex: true,
     });
 
@@ -286,10 +287,17 @@ describe("deriveRouteLocationFromRootState", () => {
       pathname: "/new",
       isNewWorkspaceRoute: true,
       isSchedulesRoute: false,
+      isTicketsRoute: false,
       isWorkspaceRoute: false,
       routeServerId: null,
       activeWorkspace: null,
     });
+
+    const ticketsRoute = deriveRouteLocationFromRootState({
+      index: 0,
+      routes: [{ key: "tickets-1", name: "tickets" }],
+    });
+    expect(ticketsRoute).toMatchObject({ pathname: "/tickets", isTicketsRoute: true });
 
     const schedulesRoute = deriveRouteLocationFromRootState({
       index: 0,

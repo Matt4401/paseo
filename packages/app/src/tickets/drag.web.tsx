@@ -22,7 +22,8 @@ import type { TicketDragScopeProps } from "./drag";
 const MOUSE_ACTIVATION = { activationConstraint: { distance: 6 } };
 const DRAGGABLE_STYLE: CSSProperties = { touchAction: "auto" };
 const DRAGGED_STYLE: CSSProperties = { touchAction: "auto", opacity: 0.4 };
-const COLUMN_STYLE: CSSProperties = { display: "flex", minHeight: 0, flexGrow: 1 };
+// The column inside sets the width limits.
+const COLUMN_STYLE: CSSProperties = { display: "flex", minHeight: 0, flex: "1 1 0" };
 
 function toStatus(id: unknown): TicketStatus | null {
   return TICKET_STATUSES.find((status) => status === id) ?? null;

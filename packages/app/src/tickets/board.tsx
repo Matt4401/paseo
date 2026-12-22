@@ -8,7 +8,9 @@ import { DraggableTicket, TicketDragScope, TicketDropColumn } from "./drag";
 import { TicketCard, type TicketCardProps } from "./ticket-card";
 import type { TicketActions } from "./ticket-menu";
 
-const COLUMN_WIDTH = 280;
+// Six columns fit beside the sidebar on a 1920px screen; a narrower one scrolls the board.
+const COLUMN_MIN_WIDTH = 220;
+const COLUMN_MAX_WIDTH = 320;
 
 type CardContext = Pick<TicketCardProps, "assignee" | "projectName">;
 
@@ -91,8 +93,10 @@ const styles = StyleSheet.create((theme) => ({
     padding: theme.spacing[4],
   },
   column: {
-    width: COLUMN_WIDTH,
-    flexShrink: 1,
+    flexGrow: 1,
+    flexBasis: 0,
+    minWidth: COLUMN_MIN_WIDTH,
+    maxWidth: COLUMN_MAX_WIDTH,
     minHeight: 0,
     borderRadius: theme.borderRadius.lg,
     backgroundColor: theme.colors.surface2,

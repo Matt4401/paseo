@@ -50,6 +50,17 @@ test.describe("Tickets board", () => {
       await page.getByTestId("sidebar-tickets").click();
       await expect(page.getByTestId("tickets-empty")).toBeVisible();
 
+      await test.step("the sidebar stays, and can be closed and opened again", async () => {
+        const sidebar = page.getByTestId("sidebar-settings");
+        // The sidebar and the screen header each have one; only one shows at a time.
+        const toggle = page.locator('[data-testid="menu-button"]:visible');
+        await expect(sidebar).toBeVisible();
+        await toggle.click();
+        await expect(sidebar).toBeHidden();
+        await toggle.click();
+        await expect(sidebar).toBeVisible();
+      });
+
       await createTicket(page, { title: "Write the changelog" });
       await expect(column(page, "backlog")).toContainText("Write the changelog");
       await dragCard(page, "Write the changelog", column(page, "done"));

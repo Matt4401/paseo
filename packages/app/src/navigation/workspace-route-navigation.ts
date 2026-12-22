@@ -237,7 +237,7 @@ function dispatchHostWorkspaceNavigation(
     }
   }
 
-  // Case 3 & 4: Cross-host switch OR returning from an app-wide route (/settings, /new, /schedules).
+  // Case 3 & 4: Cross-host switch OR returning from an app-wide route (/settings, /new, /schedules, /tickets).
   // Dispatches POP_TO on rootStack targeting h/[serverId] so HostRouteLayout's unknown-host guard,
   // HostRouteProvider, and usePreventRemove on Settings/New all run normally.
   const action: NavigationAction = {
