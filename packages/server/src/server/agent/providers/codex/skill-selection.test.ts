@@ -1,6 +1,9 @@
+import path from "node:path";
 import { expect, test } from "vitest";
 import { applyCodexSkillSelection } from "./skill-selection.js";
 
+// Codex reports native paths, so the fixtures use the separator of the machine that runs them.
+const libraryRoot = path.join("/library/agent-1", "skills");
 const selection = { names: ["review"], directory: "/library/agent-1" };
 
 test("adds the selection and disables only the user's other skills", async () => {
@@ -15,7 +18,7 @@ test("adds the selection and disables only the user's other skills", async () =>
         data: [
           {
             skills: [
-              { path: "/library/agent-1/skills/review/SKILL.md", scope: "user" },
+              { path: path.join(libraryRoot, "review", "SKILL.md"), scope: "user" },
               { path: "/home/me/.agents/skills/personal/SKILL.md", scope: "user" },
               { path: "/repo/.agents/skills/conventions/SKILL.md", scope: "repo" },
               { path: "/home/me/.codex/skills/.system/imagegen/SKILL.md", scope: "system" },
@@ -26,10 +29,7 @@ test("adds the selection and disables only the user's other skills", async () =>
     },
   });
 
-  expect(requests[0]).toEqual([
-    "skills/extraRoots/set",
-    { extraRoots: ["/library/agent-1/skills"] },
-  ]);
+  expect(requests[0]).toEqual(["skills/extraRoots/set", { extraRoots: [libraryRoot] }]);
   expect(disabled).toEqual([{ path: "/home/me/.agents/skills/personal/SKILL.md", enabled: false }]);
 });
 
