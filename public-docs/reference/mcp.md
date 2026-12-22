@@ -1,6 +1,6 @@
 ---
 title: MCP tools
-description: Complete reference for all 71 built-in Paseo MCP tools, scopes, parameters, defaults, and browser error codes.
+description: Complete reference for all 77 built-in Paseo MCP tools, scopes, parameters, defaults, and browser error codes.
 nav: MCP tools
 order: 71
 category: References
@@ -8,9 +8,9 @@ category: References
 
 # MCP tools
 
-Complete reference for Paseo's 71 built-in tools across two scopes:
+Complete reference for Paseo's 77 built-in tools across two scopes:
 
-- **`both` (40 tools)**: available to internal Paseo agents and external `/mcp` clients (subject to client access presets and daemon tool group settings).
+- **`both` (46 tools)**: available to internal Paseo agents and external `/mcp` clients (subject to client access presets and daemon tool group settings).
 - **`agent` (31 tools)**: available only to agents running inside Paseo (subscriptions, heartbeats, change-request watches, voice, and browser automation).
 
 See [MCP server](/docs/mcp) for setup, provider policies, Bearer tokens, and OAuth, and [Browser](/docs/browser) for enabling browser automation.
@@ -322,6 +322,94 @@ Switches an agent's operational mode (for example `plan`, `bypassPermissions`, `
 | --------- | -------- | -------- | ------------------------------------ |
 | `agentId` | `string` | Yes      | Full agent UUID or unique ID prefix. |
 | `modeId`  | `string` | Yes      | Target provider mode ID.             |
+
+:::
+
+## Tickets {#tickets}
+
+See [Tickets](/docs/tickets) for how tickets run.
+
+:::entry[`create_ticket` — Create a ticket {#create_ticket}]
+**Scope**: `both` · **Group**: `orchestration` · **Permission**: `workspace.write`
+
+Creates a ticket on a project's board. With `profile`, assigns it and starts that agent in its own worktree.
+
+| Parameter     | Type                                      | Required | Description                                                                |
+| ------------- | ----------------------------------------- | -------- | -------------------------------------------------------------------------- |
+| `title`       | `string`                                  | Yes      | Short title.                                                               |
+| `description` | `string`                                  | Yes      | The full instruction for the agent.                                        |
+| `projectId`   | `string`                                  | No       | Project ID. Defaults to the caller's project; required in top-level scope. |
+| `priority`    | `"urgent" \| "high" \| "normal" \| "low"` | No       | Order in which waiting tickets start. Default: `"normal"`.                 |
+| `labels`      | `string[]`                                | No       | Labels.                                                                    |
+| `profile`     | `string`                                  | No       | Agent profile ID from `list_profiles`.                                     |
+
+:::
+
+:::entry[`list_tickets` — List tickets {#list_tickets}]
+**Scope**: `both` · **Group**: `orchestration` · **Permission**: `workspace.read`
+
+Returns a project's tickets, newest first.
+
+| Parameter     | Type       | Required | Description                                                                |
+| ------------- | ---------- | -------- | -------------------------------------------------------------------------- |
+| `projectId`   | `string`   | No       | Project ID. Defaults to the caller's project; required in top-level scope. |
+| `allProjects` | `boolean`  | No       | List every project's tickets.                                              |
+| `status`      | `string[]` | No       | `backlog`, `queued`, `in_progress`, `blocked`, `review` or `done`.         |
+| `label`       | `string`   | No       | Only tickets with this label.                                              |
+| `profile`     | `string`   | No       | Only tickets assigned to this agent profile ID.                            |
+
+:::
+
+:::entry[`get_ticket` — Read a ticket and its comments {#get_ticket}]
+**Scope**: `both` · **Group**: `orchestration` · **Permission**: `workspace.read`
+
+Returns the ticket and its comments, oldest first.
+
+| Parameter  | Type      | Required | Description    |
+| ---------- | --------- | -------- | -------------- |
+| `ticketId` | `integer` | Yes      | Ticket number. |
+
+:::
+
+:::entry[`update_ticket` — Change, assign, or close a ticket {#update_ticket}]
+**Scope**: `both` · **Group**: `orchestration` · **Permission**: `workspace.write`
+
+Changes a ticket. Agents working on a ticket cannot call it.
+
+| Parameter     | Type                              | Required | Description                                                                             |
+| ------------- | --------------------------------- | -------- | --------------------------------------------------------------------------------------- |
+| `ticketId`    | `integer`                         | Yes      | Ticket number.                                                                          |
+| `title`       | `string`                          | No       | New title.                                                                              |
+| `description` | `string`                          | No       | New instruction.                                                                        |
+| `priority`    | `string`                          | No       | New priority.                                                                           |
+| `labels`      | `string[]`                        | No       | Replaces the labels.                                                                    |
+| `profile`     | `string \| null`                  | No       | Assigns the ticket and starts the work, or `null` to stop it and return to the backlog. |
+| `status`      | `"backlog" \| "queued" \| "done"` | No       | `queued` starts the assigned agent. The other statuses follow its work.                 |
+
+:::
+
+:::entry[`comment_ticket` — Comment on a ticket {#comment_ticket}]
+**Scope**: `both` · **Group**: `orchestration` · **Permission**: `workspace.write`
+
+Adds a comment. On an assigned ticket, the comment is given to its agent and resumes it.
+
+| Parameter  | Type                    | Required | Description                                                                   |
+| ---------- | ----------------------- | -------- | ----------------------------------------------------------------------------- |
+| `ticketId` | `integer`               | Yes      | Ticket number.                                                                |
+| `body`     | `string`                | Yes      | The comment.                                                                  |
+| `outcome`  | `"review" \| "blocked"` | No       | For the agent working on the ticket: the work is done, or it needs an answer. |
+
+:::
+
+:::entry[`set_ticket_limit` — Set how many tickets run at once {#set_ticket_limit}]
+**Scope**: `both` · **Group**: `orchestration` · **Permission**: `workspace.write`
+
+Sets how many of a project's tickets may be in progress. Projects without git always run one.
+
+| Parameter   | Type      | Required | Description                                                                |
+| ----------- | --------- | -------- | -------------------------------------------------------------------------- |
+| `limit`     | `integer` | Yes      | From 1 to 20. A project starts with 3.                                     |
+| `projectId` | `string`  | No       | Project ID. Defaults to the caller's project; required in top-level scope. |
 
 :::
 

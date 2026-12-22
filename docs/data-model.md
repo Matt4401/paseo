@@ -194,7 +194,7 @@ Terminal activity contributes to the workspace status bucket **per `workspaceId`
 ## Daemon database
 
 `$PASEO_HOME/paseo.db` is one SQLite file that the daemon opens at startup with `node:sqlite`
-(`packages/server/src/server/database/`). Agent timelines, agent message queues, and MCP Server tokens live here. Each store is a
+(`packages/server/src/server/database/`). Agent timelines, agent message queues, tickets, and MCP Server tokens live here. Each store is a
 `SchemaModule`: its own table-name prefix and an append-only list of migrations.
 
 - **Migrations.** Startup runs every module's pending migrations in one transaction, so a failed
@@ -234,6 +234,12 @@ every update. See [owned history](timeline-sync.md#owned-history).
 and monotonic per-recipient sequence counters in `agent_message_queue_recipients`. Message text and
 structured payloads, including the `author` of a person's message, are stored as JSON strings so NUL
 bytes and lone surrogates round-trip through `node:sqlite`. See [agent-lifecycle.md](agent-lifecycle.md).
+
+### Tickets
+
+`tickets` and `ticket_comments` store tickets and their threads, and `ticket_projects` the limit of a
+project that changed it. A comment's `delivered` flag tells whether the ticket's agent has read it.
+See [tickets.md](tickets.md).
 
 ### Agent subscriptions
 

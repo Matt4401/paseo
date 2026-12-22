@@ -10,7 +10,7 @@ Paseo 通过两个入口提供自动化能力：面向 Paseo 内部 Agent 的内
 
 ## 内置 Paseo 工具 {#built-in-paseo-tools}
 
-由 Paseo 启动的 Agent 默认自动获得内置 Paseo 工具目录（`daemon.tools.enabled: true`）。该目录包含分布在四个工具组中的 71 个内置工具，以及已安装插件注册的工具。
+由 Paseo 启动的 Agent 默认自动获得内置 Paseo 工具目录（`daemon.tools.enabled: true`）。该目录包含分布在四个工具组中的 77 个内置工具，以及已安装插件注册的工具。
 
 | 设置                                 | 默认值  | 包含的工具                                                                                                        |
 | ------------------------------------ | ------- | ----------------------------------------------------------------------------------------------------------------- |
@@ -84,7 +84,7 @@ Paseo 通过两个入口提供自动化能力：面向 Paseo 内部 Agent 的内
 
 启用后，服务器在 daemon 的 HTTP 地址上挂载 `POST /mcp`（默认为 `http://127.0.0.1:6767/mcp`；在 daemon 端口上，`/mcp/agents` 作为 `/mcp` 的别名兼容旧客户端配置）。非 `POST` 请求返回 `405`。即使关闭了身份验证，携带浏览器 `Origin` 请求头的 `/mcp` 请求也会返回 `403`，防止网页调用该端点。
 
-外部服务器最多公开 40 个顶层工具，并严格按调用方权限过滤。它不受 `daemon.tools.enabled` 影响，且永远不会公开仅限 Agent 使用的工具（例如 `browser_*`、heartbeat、持久 Agent 订阅、`speak` 和插件工具）。
+外部服务器最多公开 46 个顶层工具，并严格按调用方权限过滤。它不受 `daemon.tools.enabled` 影响，且永远不会公开仅限 Agent 使用的工具（例如 `browser_*`、heartbeat、持久 Agent 订阅、`speak` 和插件工具）。
 
 CLI 不提供 `paseo mcp` 命令。请在 **设置 → 主机 → MCP 服务器** 中配置外部服务器，或编辑 [`config.json`](/docs/reference/configuration#configjson) 中的 `daemon.mcpServer` 并运行 `paseo reload`。
 
@@ -112,9 +112,9 @@ CLI 不提供 `paseo mcp` 命令。请在 **设置 → 主机 → MCP 服务器*
 
 | 预设 | 键名          | 授予的权限                                   | 公开工具数 |
 | ---- | ------------- | -------------------------------------------- | ---------- |
-| 只读 | `read`        | `daemon.read`、`workspace.read`              | 14         |
-| 编排 | `orchestrate` | 追加 `workspace.write`                       | 27         |
-| 完全 | `full`        | 追加 `workspace.manage`、`automation.manage` | 40         |
+| 只读 | `read`        | `daemon.read`、`workspace.read`              | 16         |
+| 编排 | `orchestrate` | 追加 `workspace.write`                       | 33         |
+| 完全 | `full`        | 追加 `workspace.manage`、`automation.manage` | 46         |
 
 ### 连接客户端 {#connect-a-client}
 

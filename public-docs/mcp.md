@@ -12,7 +12,7 @@ Paseo exposes its automation surface in two places: built-in Paseo tools for age
 
 ## Built-in Paseo tools
 
-Agents launched by Paseo receive Paseo's built-in tool catalog automatically (`daemon.tools.enabled: true` by default). The catalog includes 71 built-in tools across four groups, plus any tools registered by installed plugins.
+Agents launched by Paseo receive Paseo's built-in tool catalog automatically (`daemon.tools.enabled: true` by default). The catalog includes 77 built-in tools across four groups, plus any tools registered by installed plugins.
 
 | Setting                              | Default | Tools included                                                                                                                          |
 | ------------------------------------ | ------- | --------------------------------------------------------------------------------------------------------------------------------------- |
@@ -86,7 +86,7 @@ The external MCP server exposes Paseo's top-level tools over stateless JSON-RPC 
 
 When enabled, the server mounts `POST /mcp` on the daemon's HTTP address (`http://127.0.0.1:6767/mcp` by default, with `/mcp/agents` aliased to `/mcp` on the daemon port for older client configurations). Non-`POST` requests return `405`. Requests to `/mcp` carrying a browser `Origin` header are rejected with `403` even when authentication is off, so web pages cannot call the endpoint.
 
-The external server exposes up to 40 top-level tools filtered strictly by caller permissions. It does not depend on `daemon.tools.enabled` and never exposes agent-only tools such as `browser_*`, heartbeats, durable agent subscriptions, `speak`, or plugin tools.
+The external server exposes up to 46 top-level tools filtered strictly by caller permissions. It does not depend on `daemon.tools.enabled` and never exposes agent-only tools such as `browser_*`, heartbeats, durable agent subscriptions, `speak`, or plugin tools.
 
 There is no `paseo mcp` CLI command. Configure the external server in **Settings → Host → MCP Server**, or edit `daemon.mcpServer` in [`config.json`](/docs/reference/configuration#configjson) and run `paseo reload`.
 
@@ -114,9 +114,9 @@ Tokens, OAuth approvals, and approval codes store explicit [daemon permissions](
 
 | Preset      | Key           | Permissions granted                          | Tools exposed |
 | ----------- | ------------- | -------------------------------------------- | ------------- |
-| Read-only   | `read`        | `daemon.read`, `workspace.read`              | 14            |
-| Orchestrate | `orchestrate` | Adds `workspace.write`                       | 27            |
-| Full        | `full`        | Adds `workspace.manage`, `automation.manage` | 40            |
+| Read-only   | `read`        | `daemon.read`, `workspace.read`              | 16            |
+| Orchestrate | `orchestrate` | Adds `workspace.write`                       | 33            |
+| Full        | `full`        | Adds `workspace.manage`, `automation.manage` | 46            |
 
 ### Connect a client
 

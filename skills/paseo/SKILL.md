@@ -142,6 +142,19 @@ If no profile fits, or no profiles are configured, use the provider discovery to
 
 Only set feature IDs returned by `inspect_provider`. For Codex fast mode, look for `fast_mode` and pass `settings: { features: { "fast_mode": true } }` to `create_agent` or `update_agent`.
 
+## Tickets
+
+A ticket is work the user wants to follow. Use one when the user asks for a ticket or a tracked task. Use `create_agent` for work you wait for yourself.
+
+- **`create_ticket`** — `title`, `description`, and optionally `profile`, `priority`, `labels`, `projectId`. With `profile`, the agent starts at once in its own worktree. It does not see your chat, so put everything it needs in `description`.
+- **`list_tickets`**, **`get_ticket`** — read the board and a thread. You are not notified when a ticket changes, so read it when the user asks.
+- **`comment_ticket`** — your comment goes to the ticket's agent and resumes it. This is how you pass on the user's answer or your review.
+- **`update_ticket`** — change, assign, or close a ticket. Set `status: "done"` only when the user asks.
+
+Create the ticket directly when the goal and the agent are clear. Ask first when either is not.
+
+If you were started for a ticket, comment on it when you stop, with `outcome: "review"` or `outcome: "blocked"`. You can create tickets for things you find on the way, without `profile`: the user decides what starts.
+
 ## Schedules and heartbeats
 
 **`create_schedule`** — starts a new agent on a cron cadence. Required: `prompt`, `cron`, `provider`. Optional: `timezone`, `name`, `cwd`, `archiveOnFinish`, `maxRuns`, `expiresIn`. Use when the recurring work should live in fresh agents. Runs archive their workspace when they end; pass `archiveOnFinish: false` when someone reads or answers the run afterward.
