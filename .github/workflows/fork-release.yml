@@ -1,0 +1,121 @@
+name: Fork Release
+# Builds the Linux desktop app when a pull request with a version label (v0.23.0)
+# is merged into main. See docs/fork-release.md.
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, edited, labeled, unlabeled, closed]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  version:
+    name: Version label
+    if: github.event.action != 'closed' || github.event.pull_request.merged
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          sparse-checkout: scripts
+          # Empty selects the default: the pull request merged into its base.
+          ref: ${{ github.event.pull_request.merged && github.event.pull_request.merge_commit_sha || '' }}
+
+      - name: Check the version label
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: node scripts/fork-release.mjs "$GITHUB_REPOSITORY" "$PR_NUMBER" >> "$GITHUB_OUTPUT"
+
+  release:
+    name: Build and publish
+    needs: version
+    if: github.event.action == 'closed' && github.event.pull_request.merged && needs.version.outputs.version != ''
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      pull-requests: read
+    # One release at a time, so each one compares its version with the previous one.
+    concurrency:
+      group: fork-release
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      RELEASE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+      RELEASE_DIR: packages/desktop/release
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ env.RELEASE_SHA }}
+
+      # Another release can have finished while this job waited.
+      - name: Check the version again
+        id: version
+        run: node scripts/fork-release.mjs "$GITHUB_REPOSITORY" "$PR_NUMBER" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: node scripts/npm-retry.mjs ci
+
+      - name: Set the package version
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: npm pkg set version="$VERSION" && npm run version:sync-internal
+
+      - name: Install packaging tools
+        run: sudo apt-get update && sudo apt-get install -y xvfb xauth rpm
+
+      - name: Build Linux packages
+        env:
+          EP_GH_IGNORE_TIME: true
+          PASEO_DESKTOP_SMOKE: "1"
+          PASEO_DESKTOP_SMOKE_ARTIFACT_DIR: ${{ runner.temp }}/desktop-smoke
+        run: npm run build:desktop -- --publish never --linux --x64
+
+      - name: Upload smoke diagnostics
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: fork-release-smoke
+          path: ${{ runner.temp }}/desktop-smoke
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Check the packaged version
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: test "$(dpkg-deb --field "$RELEASE_DIR"/*.deb Version)" = "$VERSION"
+
+      # The release stays a draft until every file is there. Its tag is created on
+      # publication, so a failed run leaves the version free for a re-run.
+      - name: Publish the GitHub Release
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+          VERSION: ${{ steps.version.outputs.version }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          set -euo pipefail
+          node scripts/release-checksums.mjs "$RELEASE_DIR" SHA256SUMS-desktop-linux.txt
+          printf '%s (#%s)\n' "$PR_TITLE" "$PR_NUMBER" > "$RUNNER_TEMP/notes.md"
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft \
+              --target "$RELEASE_SHA" --title "Paseo fork $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+          fi
+          node scripts/upload-release-assets.mjs "$TAG" "$RELEASE_DIR" "$GITHUB_REPOSITORY"
+          # The in-app updater reads this manifest. The script above skips .yml files.
+          gh release upload "$TAG" "$RELEASE_DIR/latest-linux.yml" --clobber --repo "$GITHUB_REPOSITORY"
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest \
+            --target "$RELEASE_SHA" --notes-file "$RUNNER_TEMP/notes.md"
+          echo "Released [$VERSION](https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG)" >> "$GITHUB_STEP_SUMMARY"
