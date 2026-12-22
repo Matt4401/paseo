@@ -1,5 +1,7 @@
 # Contributing to Paseo
 
+> This is the upstream guide. In the `Matt4401/paseo` fork, read [docs/fork.md](docs/fork.md) first: changes go to the fork, not to `getpaseo/paseo`.
+
 This guide is here to save us both time and help you find a useful way to contribute.
 
 Paseo grows through bug reports, testing, workflow discussions, plugins, documentation, and people helping each other. The sections below explain where each contribution belongs and what to expect.

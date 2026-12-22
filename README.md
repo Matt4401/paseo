@@ -5,6 +5,10 @@
 <h1 align="center">Paseo</h1>
 
 <p align="center">
+  <strong>Personal fork of <a href="https://github.com/getpaseo/paseo">getpaseo/paseo</a></strong>, with an agent library, tickets and a kanban board. See <a href="docs/fork.md">what it adds</a>.
+</p>
+
+<p align="center">
   <a href="README.md">English</a> ·
   <a href="README.zh-CN.md">简体中文</a> ·
   <a href="README.ja.md">日本語</a> ·
