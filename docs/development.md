@@ -741,7 +741,7 @@ Diagnoses version mismatches and native module issues.
 
 ## Typecheck
 
-Always run typecheck after changes:
+CI runs the type check on every pull request. In this fork, do not run it locally: see the critical rules in [CLAUDE.md](../CLAUDE.md#critical-rules). The command is:
 
 ```bash
 npm run typecheck
