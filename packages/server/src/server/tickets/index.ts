@@ -138,7 +138,8 @@ export function createTickets(deps: {
   }
 
   function patchTicket(ticketId: number, patch: TicketPatch): StoredTicket {
-    const ticket = store.update(ticketId, patch, now());
+    const begins = patch.status === "in_progress" && store.get(ticketId)?.status !== "in_progress";
+    const ticket = store.update(ticketId, begins ? { ...patch, startedAt: now() } : patch, now());
     publish({ type: "ticket", ticket: toTicket(ticket) });
     return ticket;
   }

@@ -165,6 +165,20 @@ describe("starting work", () => {
     expect(agents.started[0]?.prompt).toContain("comment_ticket");
   });
 
+  test("a ticket says when its work last began", async () => {
+    const { id, agentId } = await startOne();
+    const startedAt = tickets.get(id).ticket.startedAt;
+    expect(startedAt).toEqual(expect.any(String));
+
+    agents.become(agentId, { kind: "idle", lastMessage: "Done." });
+    await expectStatus(id, "review");
+    expect(tickets.get(id).ticket.startedAt).toBe(startedAt);
+
+    await tickets.comment(id, { body: "Again" }, USER);
+    await expectStatus(id, "in_progress");
+    expect(tickets.get(id).ticket.startedAt! > startedAt!).toBe(true);
+  });
+
   test("waiting tickets start by priority when a place is free", async () => {
     tickets.setActiveLimit("project-1", 1);
     const first = await startOne();

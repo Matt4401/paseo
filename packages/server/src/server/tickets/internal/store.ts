@@ -44,9 +44,15 @@ CREATE TABLE ticket_projects (
 );
 `;
 
+// Tickets already in progress began, at the latest, when they last changed.
+const SCHEMA_V2 = `
+ALTER TABLE tickets ADD COLUMN started_at TEXT;
+UPDATE tickets SET started_at = updated_at WHERE status = 'in_progress';
+`;
+
 export const ticketsSchema: SchemaModule = {
   name: "tickets",
-  migrations: [{ up: (sql) => sql.exec(SCHEMA_V1) }],
+  migrations: [{ up: (sql) => sql.exec(SCHEMA_V1) }, { up: (sql) => sql.exec(SCHEMA_V2) }],
 };
 
 /** What the ticket's agent said about its work. Applied when its turn ends. */
@@ -111,6 +117,7 @@ interface TicketRow {
   branch: string | null;
   outcome: TicketOutcome | null;
   queued_at: string | null;
+  started_at: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -138,6 +145,7 @@ function toTicket(row: TicketRow): StoredTicket {
     branch: row.branch,
     outcome: row.outcome,
     queuedAt: row.queued_at,
+    startedAt: row.started_at,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -213,7 +221,7 @@ export function createTicketStore(database: DaemonDatabase): TicketStore {
         sql.run(
           `UPDATE tickets SET title = ?, description = ?, status = ?, priority = ?, labels = ?,
              profile_id = ?, agent_id = ?, workspace_id = ?, branch = ?, outcome = ?,
-             queued_at = ?, updated_at = ? WHERE id = ?`,
+             queued_at = ?, started_at = ?, updated_at = ? WHERE id = ?`,
           next.title,
           next.description,
           next.status,
@@ -225,6 +233,7 @@ export function createTicketStore(database: DaemonDatabase): TicketStore {
           next.branch,
           next.outcome,
           next.queuedAt,
+          next.startedAt ?? null,
           updatedAt,
           id,
         );

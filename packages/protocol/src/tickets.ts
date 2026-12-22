@@ -31,6 +31,8 @@ export const TicketSchema = z.object({
   agentId: z.string().nullable(),
   workspaceId: z.string().nullable(),
   branch: z.string().nullable(),
+  /** When work last began: by the agent, or by hand on a ticket without one. */
+  startedAt: z.string().nullable().optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
