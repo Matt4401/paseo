@@ -69,6 +69,8 @@ docs: explain how tickets run
 
 ## 3. Stage one step
 
+Several agent sessions can share one checkout. Run `git branch --show-current` before you switch branches or commit. If the branch or the changed files are not yours, another session is at work: leave its checkout alone and use your own with `git worktree add <directory> <branch>`.
+
 Look at `git status` and `git diff` first. Leave out secrets, build output, and files another person or session is changing, and say so in the report.
 
 - Whole files: `git add -- <paths>`. Never `git add -A` or `git add .`.
