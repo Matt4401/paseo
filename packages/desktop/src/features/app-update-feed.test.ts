@@ -30,7 +30,7 @@ import { listPrunedNightlyReleases } from "../../../../scripts/nightly-release.m
 import { configureAppUpdateFeed } from "./app-update-feed";
 import type { AppReleaseChannel } from "./app-update-types";
 
-const RELEASES_PATH = "/getpaseo/paseo/releases";
+const RELEASES_PATH = "/Matt4401/paseo/releases";
 // GitHub's releases.atom lists this many of the newest releases and tags.
 const ATOM_FEED_SIZE = 10;
 
@@ -57,9 +57,9 @@ function manifest(version: string, fileName = `Paseo-${version}-arm64.zip`): str
 class FakeGitHub {
   private readonly releases: FakeRelease[] = [];
 
-  publishStable(version: string): void {
+  publishStable(version: string, tag = `v${version}`): void {
     this.releases.push({
-      tag: `v${version}`,
+      tag,
       prerelease: false,
       assets: new Map([
         ["latest-mac.yml", manifest(version, `Paseo-${version}-arm64.zip`)],
@@ -219,7 +219,7 @@ type Reader = (updater: HarnessUpdater) => void;
 /** The configuration Paseo shipped before Nightly, reading app-update.yml's GitHub feed. */
 function shippedReader(channel: "stable" | "beta"): Reader {
   return (updater) => {
-    updater.setFeedURL({ provider: "github", owner: "getpaseo", repo: "paseo" });
+    updater.setFeedURL({ provider: "github", owner: "Matt4401", repo: "paseo" });
     updater.allowPrerelease = channel === "beta";
     updater.channel = channel === "beta" ? "beta" : "latest";
     updater.allowDowngrade = false;
@@ -321,6 +321,15 @@ describe("updates across 30 pruned per-Nightly releases followed by a Stable", (
     expect(await check(github, shippedReader("beta"), "0.21.4")).toBe("up to date");
   });
 
+  it("offers a fork release published under a fork-v tag", async () => {
+    const github = new FakeGitHub();
+    github.publishStable("0.22.3", "fork-v0.22.3");
+    github.publishStable("0.22.4", "fork-v0.22.4");
+
+    expect(await check(github, currentReader("stable"), "0.22.3")).toBe("update 0.22.4");
+    expect(await check(github, currentReader("stable"), "0.22.4")).toBe("up to date");
+  });
+
   it("proves why pruning to 5 is required: unpruned Nightlies overflow releases.atom on day 10", async () => {
     const github = githubWithStableHistory();
     const results: string[] = [];
@@ -356,15 +365,15 @@ describe("updates across 30 pruned per-Nightly releases followed by a Stable", (
     const expectedByPlatform: [NodeJS.Platform, string][] = [
       [
         "darwin",
-        `https://github.com/getpaseo/paseo/releases/download/v${version}/Paseo-${version}-arm64.zip`,
+        `https://github.com/Matt4401/paseo/releases/download/v${version}/Paseo-${version}-arm64.zip`,
       ],
       [
         "linux",
-        `https://github.com/getpaseo/paseo/releases/download/v${version}/Paseo-x86_64.AppImage`,
+        `https://github.com/Matt4401/paseo/releases/download/v${version}/Paseo-x86_64.AppImage`,
       ],
       [
         "win32",
-        `https://github.com/getpaseo/paseo/releases/download/v${version}/Paseo-Setup-${version}.exe`,
+        `https://github.com/Matt4401/paseo/releases/download/v${version}/Paseo-Setup-${version}.exe`,
       ],
     ];
 
@@ -386,7 +395,7 @@ describe("updates across 30 pruned per-Nightly releases followed by a Stable", (
 
     try {
       const { updater, configuredOptions } = await fixture.createUpdater();
-      expect(configuredOptions).toEqual([{ provider: "github", owner: "getpaseo", repo: "paseo" }]);
+      expect(configuredOptions).toEqual([{ provider: "github", owner: "Matt4401", repo: "paseo" }]);
       const checkResult = await updater.checkForUpdates();
       expect(checkResult?.isUpdateAvailable).toBe(true);
       expect(checkResult?.updateInfo.version).toBe(version);
@@ -403,7 +412,7 @@ describe("updates across 30 pruned per-Nightly releases followed by a Stable", (
       fixture.setServedPayload(Buffer.from("tampered-nightly-appimage-binary-payload!"));
       const { updater: tamperUpdater, configuredOptions: tamperOptions } =
         await fixture.createUpdater();
-      expect(tamperOptions).toEqual([{ provider: "github", owner: "getpaseo", repo: "paseo" }]);
+      expect(tamperOptions).toEqual([{ provider: "github", owner: "Matt4401", repo: "paseo" }]);
       const tamperCheck = await tamperUpdater.checkForUpdates();
       await expect(tamperUpdater.downloadUpdate(tamperCheck?.cancellationToken)).rejects.toThrow(
         /sha512 checksum mismatch/i,
@@ -484,7 +493,7 @@ async function startLoopbackNightlyFixture({
     const configPath = path.join(cacheDir, "app-update.yml");
     await writeFile(
       configPath,
-      "provider: github\nowner: getpaseo\nrepo: paseo\nupdaterCacheDirName: paseo-updater\n",
+      "provider: github\nowner: Matt4401\nrepo: paseo\nupdaterCacheDirName: paseo-updater\n",
     );
     const updater = new AppImageUpdater(null, {
       version: "0.21.3",
