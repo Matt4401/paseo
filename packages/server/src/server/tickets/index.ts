@@ -41,8 +41,8 @@ export interface UpdateTicketInput {
   labels?: readonly string[];
   /** A profile assigns the ticket and starts it; null takes it back to the backlog. */
   profileId?: string | null;
-  /** The other statuses follow from the agent's work. */
-  status?: "backlog" | "queued" | "done";
+  /** `queued` and `in_progress` start an assigned ticket. The others stop its agent. */
+  status?: TicketStatus;
 }
 
 export interface CommentTicketInput {
@@ -107,6 +107,8 @@ export function createTickets(deps: {
   const launching = new Set<number>();
   /** Agents whose current turn someone stopped. */
   const canceled = new Set<string>();
+  /** Agents being stopped. Their last events must not move the ticket someone took from them. */
+  const stopping = new Set<string>();
   let started = false;
   let unsubscribeAgents: (() => void) | undefined;
   // Agent changes read the agent and then write the ticket, so they run one at a time.
@@ -169,9 +171,12 @@ export function createTickets(deps: {
     const limit = sideBySide ? activeLimit(projectId) : 1;
     // No await below: two calls must not both take the last place.
     const tickets = store.list({ projectId });
-    let active = tickets.filter((ticket) => ticket.status === "in_progress").length;
+    let active = tickets.filter(isAgentAtWork).length;
     const waiting = tickets
-      .filter((ticket) => ticket.status === "queued" && !launching.has(ticket.id))
+      .filter(
+        (ticket) =>
+          ticket.status === "queued" && ticket.profileId !== null && !launching.has(ticket.id),
+      )
       .sort(compareWaiting);
     for (const ticket of waiting) {
       if (active >= limit) return;
@@ -204,7 +209,8 @@ export function createTickets(deps: {
   function failLaunch(ticketId: number, error: unknown): void {
     if (!started) return;
     logger.warn({ err: error, ticketId }, "Could not start work on a ticket");
-    if (store.get(ticketId)?.status !== "in_progress") return;
+    const ticket = store.get(ticketId);
+    if (!ticket || !isAgentAtWork(ticket)) return;
     addSystemComment(ticketId, `Could not start: ${errorMessage(error)}`);
     patchTicket(ticketId, { status: "blocked" });
   }
@@ -275,12 +281,26 @@ export function createTickets(deps: {
     options: { keep: boolean },
   ): Promise<void> {
     if (ticket && !options.keep) patchTicket(ticket.id, { agentId: null, outcome: null });
-    try {
-      if (options.keep) await runner.stop(agentId);
-      else await runner.archive(agentId);
-    } catch (error) {
-      logger.warn({ err: error, ticketId: ticket?.id, agentId }, "Could not stop a ticket's agent");
+    if (options.keep) {
+      await stopAgent(agentId);
+      return;
     }
+    await runner.archive(agentId).catch((error) => {
+      logger.warn({ err: error, agentId }, "Could not archive a ticket's agent");
+    });
+  }
+
+  async function stopAgent(agentId: string): Promise<void> {
+    stopping.add(agentId);
+    try {
+      await runner.stop(agentId);
+    } catch (error) {
+      logger.warn({ err: error, agentId }, "Could not stop a ticket's agent");
+    } finally {
+      stopping.delete(agentId);
+    }
+    // Someone may have started the ticket again meanwhile.
+    void settle(agentId);
   }
 
   function settle(agentId: string): Promise<void> {
@@ -294,11 +314,13 @@ export function createTickets(deps: {
   async function applyAgentState(agentId: string): Promise<void> {
     if (!started) return;
     const before = store.findByAgent(agentId);
-    if (!before || launching.has(before.id)) return;
+    if (!before || launching.has(before.id) || stopping.has(agentId)) return;
     const state = await runner.agentState(agentId);
     if (!started) return;
     const ticket = store.findByAgent(agentId);
-    if (!ticket || launching.has(ticket.id)) return;
+    if (!ticket || launching.has(ticket.id) || stopping.has(agentId)) return;
+    // Taken back from its agent: the person decides from here.
+    if (ticket.profileId === null) return;
 
     if (state.kind === "working") {
       canceled.delete(agentId);
@@ -398,29 +420,34 @@ export function createTickets(deps: {
     ticket: StoredTicket,
     patch: TicketPatch & { status: TicketStatus },
   ): Promise<void> {
-    const wasRunning = ticket.status === "in_progress";
+    const wasRunning = isAgentAtWork(ticket);
     patchTicket(ticket.id, { ...patch, queuedAt: null, outcome: null });
     if (wasRunning && ticket.agentId !== null && !launching.has(ticket.id)) {
-      await runner.stop(ticket.agentId).catch((error) => {
-        logger.warn({ err: error, ticketId: ticket.id }, "Could not stop a ticket's agent");
-      });
+      await stopAgent(ticket.agentId);
     }
     await startWaiting(ticket.projectId);
   }
 
   async function changeStatus(
     ticket: StoredTicket,
-    status: NonNullable<UpdateTicketInput["status"]>,
+    status: TicketStatus,
+    actor: TicketActor,
   ): Promise<void> {
     if (ticket.status === status) return;
-    if (status !== "queued") {
+    if (ticket.profileId === null) {
+      // People may sort their own tickets as they like. An agent expects work to start.
+      if (status === "queued" && actor.kind === "agent") {
+        throw new TicketRequestError("Assign the ticket to an agent profile to start it.");
+      }
       await park(ticket, { status });
       return;
     }
-    if (ticket.profileId === null) {
-      throw new TicketRequestError("Assign the ticket to an agent profile to start it.");
+    if (status !== "queued" && status !== "in_progress") {
+      await park(ticket, { status });
+      return;
     }
-    if (ticket.status !== "in_progress") await enqueue(ticket.id);
+    const alreadyStarted = ticket.status === "queued" || ticket.status === "in_progress";
+    if (!alreadyStarted) await enqueue(ticket.id);
   }
 
   async function recoverRunning(ticket: StoredTicket): Promise<void> {
@@ -447,7 +474,7 @@ export function createTickets(deps: {
         void settle(agentId);
       });
       const tickets = store.list();
-      for (const ticket of tickets.filter((entry) => entry.status === "in_progress")) {
+      for (const ticket of tickets.filter(isAgentAtWork)) {
         // A slow resume must not hold back the other tickets, or the daemon.
         inBackground(
           recoverRunning(ticket)
@@ -513,7 +540,9 @@ export function createTickets(deps: {
       } else if (input.profileId !== undefined) {
         await assign(requireTicket(ticketId), input.profileId);
       }
-      if (input.status !== undefined) await changeStatus(requireTicket(ticketId), input.status);
+      if (input.status !== undefined) {
+        await changeStatus(requireTicket(ticketId), input.status, actor);
+      }
       return toTicket(requireTicket(ticketId));
     },
     comment: async (ticketId, input, actor) => {
@@ -535,7 +564,7 @@ export function createTickets(deps: {
       if (own !== null) {
         // The turn goes on after this call, so the status changes when it ends.
         if (input.outcome) store.update(ticketId, { outcome: input.outcome }, now());
-      } else if (ticket.status === "in_progress") {
+      } else if (isAgentAtWork(ticket)) {
         // A starting agent gets the reply once it has started.
         if (!launching.has(ticketId)) deliverWhileRunning(ticketId);
       } else if (RESUMABLE.has(ticket.status) && ticket.profileId !== null) {
@@ -547,7 +576,7 @@ export function createTickets(deps: {
       const ticket = requireTicket(ticketId);
       store.delete(ticketId);
       publish({ type: "deleted", ticketId, projectId: ticket.projectId });
-      if (ticket.status === "in_progress" && ticket.agentId !== null) {
+      if (isAgentAtWork(ticket) && ticket.agentId !== null) {
         await runner.stop(ticket.agentId).catch((error) => {
           logger.warn({ err: error, ticketId }, "Could not stop a deleted ticket's agent");
         });
@@ -569,6 +598,11 @@ export function createTickets(deps: {
       return () => listeners.delete(listener);
     },
   };
+}
+
+/** A ticket in progress without a profile is done by hand. */
+function isAgentAtWork(ticket: StoredTicket): boolean {
+  return ticket.status === "in_progress" && ticket.profileId !== null;
 }
 
 function compareWaiting(a: StoredTicket, b: StoredTicket): number {
