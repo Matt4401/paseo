@@ -2516,6 +2516,7 @@ async function assemblePaseoDaemon({
               workspaceArchiveFactory,
               projectIconStore,
               agentLibrary,
+              tickets,
             );
             pluginRuntime.bindPaseoSessionHost(wsServer);
             await pluginRuntime.start();

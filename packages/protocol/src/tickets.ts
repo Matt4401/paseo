@@ -55,3 +55,14 @@ export type TicketComment = z.infer<typeof TicketCommentSchema>;
 
 export const DEFAULT_ACTIVE_TICKET_LIMIT = 3;
 export const MAX_ACTIVE_TICKET_LIMIT = 20;
+
+/** A project as the ticket board shows it. */
+export const TicketProjectSchema = z.object({
+  projectId: z.string(),
+  name: z.string(),
+  /** How many of its tickets may be in progress at once. */
+  activeLimit: z.number().int(),
+  /** False when its tickets share one folder, so they run one at a time whatever the limit. */
+  supportsWorktrees: z.boolean(),
+});
+export type TicketProject = z.infer<typeof TicketProjectSchema>;
