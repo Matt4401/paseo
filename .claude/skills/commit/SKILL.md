@@ -93,11 +93,7 @@ Look at `git status` and `git diff` first. Leave out secrets, build output, and 
 
 ## 5. Checks
 
-The pre-commit hook checks format, lint and the types of the whole repo. The type check takes several GB of memory, so running it for each commit of a series can freeze a small machine. For a series:
-
-1. Run the type check once on the finished code, and fix what it reports.
-2. Commit the series with `LEFTHOOK_EXCLUDE=typecheck`. Format and lint still run on every commit.
-3. Say in the report that only the last commit was type-checked.
+The pre-commit hook checks format, lint and the types of the whole repo. The type check can freeze a small machine, so leave it to CI: commit with `LEFTHOOK_EXCLUDE=typecheck`. Format and lint still run on every commit. Say in the report that types are checked by CI only, and read its result after the push.
 
 Run the tests of each step before you commit it. Never use `--no-verify`.
 
