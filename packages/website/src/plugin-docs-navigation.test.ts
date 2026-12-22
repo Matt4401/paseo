@@ -90,6 +90,7 @@ describe("docs products", () => {
       "    Custom providers",
       "  Agent profiles",
       "  Schedules & heartbeats",
+      "  Tickets",
       "  Browser",
       "  Voice",
       "  Configuration",
