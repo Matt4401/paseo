@@ -441,6 +441,45 @@ export const PASEO_TOOL_CATALOG = {
     detail: { inputOrder: ["provider", "cwd", "settings"] },
   },
 
+  // Agent library
+  list_skills: { label: "List skills", completedLabel: "Listed skills" },
+  read_skill: { label: "Read skill", completedLabel: "Read skill", context: field("name") },
+  create_skill: {
+    label: "Create skill",
+    completedLabel: "Created skill",
+    detail: { promptField: "content" },
+  },
+  import_skill: {
+    label: "Import skill",
+    completedLabel: "Imported skill",
+    context: field("name"),
+  },
+  update_skill: {
+    label: "Update skill",
+    completedLabel: "Updated skill",
+    detail: { promptField: "content" },
+  },
+  delete_skill: { label: "Delete skill", completedLabel: "Deleted skill", context: field("name") },
+  create_profile: {
+    label: "Create agent profile",
+    completedLabel: "Created agent profile",
+    context: field("name"),
+    detail: {
+      inputOrder: ["name", "provider", "model", "modeId", "skills", "mcpServerIds", "systemPrompt"],
+    },
+  },
+  update_profile: {
+    label: "Update agent profile",
+    completedLabel: "Updated agent profile",
+    context: field("name"),
+    detail: { inputOrder: ["profileId", "name", "provider", "model", "modeId", "skills"] },
+  },
+  delete_profile: {
+    label: "Delete agent profile",
+    completedLabel: "Deleted agent profile",
+    context: field("profileId"),
+  },
+
   // Tickets
   create_ticket: {
     label: "Create ticket",

@@ -93,6 +93,17 @@ export const BUILTIN_TOOL_METADATA = {
   capture_terminal: { group: "orchestration", scope: "both", permission: "workspace.read" },
   send_terminal_keys: { group: "orchestration", scope: "both", permission: "workspace.write" },
 
+  // Agent library
+  list_skills: { group: "orchestration", scope: "both", permission: "daemon.read" },
+  read_skill: { group: "orchestration", scope: "both", permission: "daemon.read" },
+  create_skill: { group: "orchestration", scope: "both", permission: "daemon.manage" },
+  import_skill: { group: "orchestration", scope: "both", permission: "daemon.manage" },
+  update_skill: { group: "orchestration", scope: "both", permission: "daemon.manage" },
+  delete_skill: { group: "orchestration", scope: "both", permission: "daemon.manage" },
+  create_profile: { group: "orchestration", scope: "both", permission: "daemon.manage" },
+  update_profile: { group: "orchestration", scope: "both", permission: "daemon.manage" },
+  delete_profile: { group: "orchestration", scope: "both", permission: "daemon.manage" },
+
   // Tickets
   create_ticket: { group: "orchestration", scope: "both", permission: "workspace.write" },
   list_tickets: { group: "orchestration", scope: "both", permission: "workspace.read" },

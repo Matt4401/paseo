@@ -636,7 +636,7 @@ describe("renderPiPaseoToolsExtensionBridge", () => {
       agentStorage,
       providerSnapshotManager: new ProviderSnapshotManager({ logger }),
       projectConfigStore: createTestProjectConfigStore(),
-      daemonConfigStore: { get: () => parsedConfig },
+      daemonConfigStore: { get: () => parsedConfig, patch: async () => parsedConfig },
       hosts: () => hosts,
       toolsConfig: {
         enabled: true,

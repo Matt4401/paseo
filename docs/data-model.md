@@ -391,6 +391,10 @@ its skills, and its MCP servers without their secret values. Its skills are copi
 only. Secret values are the exception: they are read from the library at every launch, so they never
 reach the agent record and a rotated key applies on the next launch.
 
+Agents manage profiles and skills through the tools in `agent-library/tools.ts`. MCP servers stay out of
+them because a stdio server runs any command, and secret values because a chat would keep them. An
+agent on a ticket is refused: it could rewrite the instructions it works under.
+
 Claude and Codex hide the user's other skills in different ways. Claude takes an allowlist, so the
 repository's skills are named in it. Codex takes a denylist (`skills.config`), built from the user
 skills it reports when the app-server starts.

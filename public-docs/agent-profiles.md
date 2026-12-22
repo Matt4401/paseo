@@ -44,6 +44,14 @@ With **Choose skills** on, the agent sees the selected skills and those in its r
 
 Values are stored on the host in files only your user can read. Paseo never shows them again, but the agent can read its own environment. An agent keeps the skills and servers it was created with; changed values apply the next time it starts.
 
+### Ask an agent to do it {#ask-an-agent}
+
+With [Paseo tools](/docs/orchestration#get-started) enabled, the agent you chat with can create, change and delete skills and profiles when you ask:
+
+> Create an agent specialized in database migrations, give it the right skills, then create a ticket for the users table and assign it.
+
+You still add MCP servers and environment variables yourself. A skill or profile that is in use is not deleted, and an agent working on a ticket cannot change any.
+
 ## Guide delegation with notes {#guide-delegation-with-notes}
 
 The **When to use** field stores the profile's routing notes. Paseo exposes saved agent profiles and their notes through the [`list_profiles`](/docs/reference/mcp#list_profiles) tool so an orchestrating agent can inspect them before launching a subagent.
