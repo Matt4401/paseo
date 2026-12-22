@@ -82,6 +82,7 @@ At the start of non-trivial work, list `docs/` and skim anything relevant to the
 | [docs/android.md](docs/android.md)                                   | App variants, local/cloud builds, EAS workflows, version codes, F-Droid source builds and store metadata                        |
 | [docs/docker.md](docs/docker.md)                                     | Running the daemon and bundled web UI in Docker, volumes, agent images, security                                                |
 | [docs/release.md](docs/release.md)                                   | Release playbook, draft releases, completion checklist                                                                          |
+| [docs/fork-release.md](docs/fork-release.md)                         | Releasing this fork's Linux app: version label on a pull request, version rules, tags, updates                                  |
 | [docs/terminal-worker.md](docs/terminal-worker.md)                   | Terminal worker process model, socket/record/secret, protocol-bump rule and draining, the worker's file copy, Windows desktop   |
 | [docs/terminal-activity.md](docs/terminal-activity.md)               | Terminal activity indicators — source-agnostic tracker, agent hook reporting, adding a new hook provider                        |
 | [SECURITY.md](SECURITY.md)                                           | Relay threat model, E2E encryption, DNS rebinding, agent auth                                                                   |
@@ -157,6 +158,7 @@ release builds in a short-lived release workspace from `origin/main` or a releas
   - `npm run build:client` — rebuild protocol and client declarations.
   - `npm run build:server` — rebuild highlight, relay, protocol, client, server, and CLI when server/CLI types may be stale.
   - Do not patch inferred callback parameters or add local duplicate types just to silence stale declaration errors.
+- **Commit in small steps.** Plan the series of commits before you write code, and commit each step as you finish it. Aim for 200 changed lines; over 400, split the commit or say in its body why it cannot be split. Follow [.claude/skills/commit/SKILL.md](.claude/skills/commit/SKILL.md), which takes precedence over any personal commit skill.
 - **Run `npm run format` before committing.** This repo uses Biome for formatting. Do not manually fix formatting — let the formatter handle it.
 - **Always use npm scripts for linting and formatting.** Do not run tools directly with `npx eslint`, `npx oxfmt`, `npx oxlint`, or package-local binaries. For targeted checks, pass file paths through the npm script:
   - `npm run lint -- packages/app/src/components/message.tsx`
