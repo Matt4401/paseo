@@ -63,8 +63,10 @@ test.describe("Tickets board", () => {
 
       await createTicket(page, { title: "Write the changelog" });
       await expect(column(page, "backlog")).toContainText("Write the changelog");
-      await dragCard(page, "Write the changelog", column(page, "done"));
-      await expect(column(page, "done")).toContainText("Write the changelog");
+      for (const status of ["queued", "in_progress", "blocked", "review", "done"]) {
+        await dragCard(page, "Write the changelog", column(page, status));
+        await expect(column(page, status)).toContainText("Write the changelog");
+      }
 
       await createTicket(page, { title: "Fix the login", assign: true });
       await expect(column(page, "in_progress")).toContainText("Fix the login");
@@ -76,15 +78,44 @@ test.describe("Tickets board", () => {
       await column(page, "review")
         .getByRole("button", { name: /Fix the login/ })
         .click();
-      const thread = page.getByTestId("ticket-thread-sheet");
-      await expect(thread.getByTestId("ticket-thread-status")).toContainText("Review");
+      const thread = page.getByTestId("ticket-thread");
+      const status = page.getByTestId("ticket-status");
+      await expect(page.getByTestId("ticket-instruction")).toContainText("Please handle");
+      await expect(page.getByTestId("sidebar-settings")).toBeVisible();
+      await expect(status).toContainText("Review");
       await thread.getByTestId("ticket-reply").fill("Also cover the logout");
-      await page.screenshot({ path: testInfo.outputPath("thread.png") });
+      await page.screenshot({ path: testInfo.outputPath("ticket.png") });
       await thread.getByTestId("ticket-reply-send").click();
       await expect(thread).toContainText("Also cover the logout");
-      await expect(thread.getByTestId("ticket-thread-status")).toContainText("In progress");
+      await expect(page.getByTestId("ticket-running")).toContainText("Running for");
 
-      await thread.getByTestId("ticket-open-agent").click();
+      await page.getByTestId("ticket-activity-toggle").click();
+      await expect(page.getByTestId("ticket-activity")).toContainText("Also cover the logout");
+      await page.screenshot({ path: testInfo.outputPath("activity.png") });
+      await page.getByTestId("ticket-activity-close").click();
+
+      await page.getByTestId("ticket-stop").click();
+      await expect(status).toContainText("Blocked");
+      await page.getByTestId("ticket-start").click();
+      await expect(status).toContainText("In progress");
+
+      await page.getByTestId("header-back").filter({ visible: true }).click();
+      await expect(page.getByTestId("ticket-board")).toBeVisible();
+      for (const [button, content] of [
+        ["tickets-agents", "agent-profiles-page"],
+        ["tickets-skills", "library-skills-card"],
+      ] as const) {
+        await page.getByTestId(button).click();
+        await expect(page.getByTestId(content)).toBeVisible();
+        await page.getByTestId("header-back").filter({ visible: true }).click();
+        await expect(page.getByTestId("ticket-board")).toBeVisible();
+      }
+
+      await page
+        .getByTestId("ticket-board")
+        .getByRole("button", { name: "#2 Fix the login", exact: true })
+        .click();
+      await page.getByTestId("ticket-open-agent").click();
       await expect(page).toHaveURL(/\/h\//);
     } finally {
       await profiles.restore();

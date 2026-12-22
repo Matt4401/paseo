@@ -1,14 +1,18 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import type { Ticket } from "@getpaseo/protocol/tickets";
+import type { Ticket, TicketStatus } from "@getpaseo/protocol/tickets";
 import { SettingsRowMenu } from "@/components/settings";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
-import { availableTicketMoves, type TicketMove } from "./board-model";
+import { availableTicketMoves } from "./board-model";
 
 export interface TicketActions {
   onOpen: (ticket: Ticket) => void;
   onEdit: (ticket: Ticket) => void;
-  onMove: (ticket: Ticket, move: TicketMove) => void;
+  onMove: (ticket: Ticket, move: TicketStatus) => void;
+  /** Moves the card, or says why it stays. */
+  onDrop: (ticket: Ticket, column: TicketStatus) => void;
+  /** Null takes the ticket back from its agent. */
+  onAssign: (ticket: Ticket, profileId: string | null) => void;
   onOpenAgent: (ticket: Ticket) => void;
   onDelete: (ticket: Ticket) => Promise<void>;
 }
@@ -47,14 +51,16 @@ function MoveItem({
   onMove,
 }: {
   ticket: Ticket;
-  move: TicketMove;
+  move: TicketStatus;
   onMove: TicketActions["onMove"];
 }) {
   const { t } = useTranslation();
+  // Queuing starts the agent, so without one it is only a place on the board.
+  const label = move === "queued" && ticket.profileId === null ? "queue" : move;
   const handleSelect = useCallback(() => onMove(ticket, move), [move, onMove, ticket]);
   return (
     <DropdownMenuItem onSelect={handleSelect} testID={`ticket-move-${ticket.id}-${move}`}>
-      {t(`tickets.moves.${move}`)}
+      {t(`tickets.moves.${label}`)}
     </DropdownMenuItem>
   );
 }

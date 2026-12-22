@@ -194,7 +194,7 @@ export function deriveRouteLocationFromPathname(
   const isSettingsRoot = pathname === "/settings";
   const isNewWorkspaceRoute = pathname === "/new";
   const isSchedulesRoute = pathname === "/schedules";
-  const isTicketsRoute = pathname === "/tickets";
+  const isTicketsRoute = pathname === "/tickets" || pathname.startsWith("/tickets/");
   const atStartupIndex = pathname === "/" || STARTUP_HOST_INDEX_PATTERN.test(pathname);
 
   return {

@@ -5,8 +5,10 @@ import {
   type TicketStatus,
 } from "@getpaseo/protocol/tickets";
 
-/** The statuses a person can set. The others follow from the agent's work. */
-export type TicketMove = "backlog" | "queued" | "done";
+/** Why a card stays where it is. */
+export type TicketDropRefusal = "alreadyRunning" | "alreadyQueued";
+
+export type TicketDrop = { move: TicketStatus } | { refusal: TicketDropRefusal };
 
 export interface TicketColumn {
   status: TicketStatus;
@@ -36,21 +38,34 @@ function comparePriority(a: Ticket, b: Ticket): number {
   return byPriority || a.id - b.id;
 }
 
-export function availableTicketMoves(ticket: Ticket): TicketMove[] {
-  const canStart =
-    ticket.profileId !== null && ticket.status !== "queued" && ticket.status !== "in_progress";
-  const moves: TicketMove[] = [];
-  if (canStart) moves.push("queued");
-  if (ticket.status !== "backlog") moves.push("backlog");
-  if (ticket.status !== "done") moves.push("done");
-  return moves;
+/** What dropping the ticket on a column does, or null when it is already there. */
+export function resolveTicketDrop(ticket: Ticket, column: TicketStatus): TicketDrop | null {
+  if (ticket.status === column) return null;
+  // Without an agent, nothing starts or stops: a person sorts the ticket by hand.
+  if (ticket.profileId === null) return { move: column };
+  if (column !== "queued" && column !== "in_progress") return { move: column };
+  if (ticket.status === "in_progress") return { refusal: "alreadyRunning" };
+  if (ticket.status === "queued") return { refusal: "alreadyQueued" };
+  // The host starts the ticket when a place is free, so both columns mean the same.
+  return { move: "queued" };
 }
 
-/** What dropping the ticket on a column does, or null when it cannot go there. */
-export function resolveTicketDrop(ticket: Ticket, column: TicketStatus): TicketMove | null {
-  // A ticket passes through the queue even when a place is free, so both columns start it.
-  const target = column === "in_progress" ? "queued" : column;
-  return availableTicketMoves(ticket).find((move) => move === target) ?? null;
+/** Every status the ticket can go to, each once. Starting comes first. */
+export function availableTicketMoves(ticket: Ticket): TicketStatus[] {
+  const order: TicketStatus[] = ["queued", "in_progress", "backlog", "blocked", "review", "done"];
+  return order.filter((status) => {
+    const drop = resolveTicketDrop(ticket, status);
+    return drop !== null && "move" in drop && drop.move === status;
+  });
+}
+
+/** `unassigned` covers work done by hand: no agent runs whatever the status. */
+export type TicketRun = "unassigned" | "waiting" | "running" | "stopped";
+
+export function ticketRun(ticket: Ticket): TicketRun {
+  if (ticket.profileId === null) return "unassigned";
+  if (ticket.status === "in_progress") return "running";
+  return ticket.status === "queued" ? "waiting" : "stopped";
 }
 
 export function parseTicketLabels(text: string): string[] {

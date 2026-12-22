@@ -1,100 +1,55 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Text, View } from "react-native";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
-import type { Ticket, TicketComment, TicketStatus } from "@getpaseo/protocol/tickets";
-import { AdaptiveModalSheet, type SheetHeader } from "@/components/adaptive-modal-sheet";
+import type { Ticket, TicketComment } from "@getpaseo/protocol/tickets";
 import { MarkdownRenderer } from "@/components/markdown/renderer";
 import { Button } from "@/components/ui/button";
 import { Field, FormTextInput } from "@/components/ui/form-field";
 import { mutedIconColorMapping } from "@/components/ui/icon-color";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
-import { StatusBadge, type StatusBadgeVariant } from "@/components/ui/status-badge";
 import { settingsStyles } from "@/styles/settings";
 import { toErrorMessage } from "@/utils/error-messages";
 import { formatTimeAgo } from "@/utils/time";
-import type { TicketActions } from "./ticket-menu";
+import { ticketRun } from "./board-model";
 import { useTicketThread, type TicketBoardController } from "./use-ticket-board";
 
 const ThemedSpinner = withUnistyles(LoadingSpinner);
 
-const STATUS_VARIANTS: Record<TicketStatus, StatusBadgeVariant> = {
-  backlog: "muted",
-  queued: "muted",
-  in_progress: "muted",
-  blocked: "error",
-  review: "warning",
-  done: "success",
-};
-
-/** A ticket with its thread. A reply resumes the assigned agent. */
-export function TicketThreadSheet({
+/** The answers, notes and events of a ticket. A reply resumes the assigned agent. */
+export function TicketThread({
   serverId,
   ticket,
-  assignee,
   controller,
-  actions,
-  onClose,
 }: {
   serverId: string;
   ticket: Ticket;
-  assignee: string | null;
   controller: TicketBoardController;
-  actions: TicketActions;
-  onClose: () => void;
 }) {
   const { t } = useTranslation();
   const thread = useTicketThread(serverId, ticket.id);
-  const handleOpenAgent = useCallback(() => actions.onOpenAgent(ticket), [actions, ticket]);
-  const handleEdit = useCallback(() => actions.onEdit(ticket), [actions, ticket]);
-  const handleDone = useCallback(() => actions.onMove(ticket, "done"), [actions, ticket]);
-  const header = useMemo<SheetHeader>(
-    () => ({ title: `#${ticket.id} ${ticket.title}` }),
-    [ticket.id, ticket.title],
-  );
   const comments = thread.data?.comments;
+  const isRunning = ticketRun(ticket) === "running";
   return (
-    <AdaptiveModalSheet
-      visible
-      header={header}
-      onClose={onClose}
-      desktopMaxWidth={720}
-      testID="ticket-thread-sheet"
-    >
-      <View style={styles.meta}>
-        <StatusBadge
-          label={t(`tickets.statuses.${ticket.status}`)}
-          variant={STATUS_VARIANTS[ticket.status]}
-          testID="ticket-thread-status"
-        />
-        <Text style={styles.muted}>{assignee ?? t("tickets.unassigned")}</Text>
-        {ticket.branch ? <Text style={styles.branch}>{ticket.branch}</Text> : null}
-      </View>
-      <View style={styles.actions}>
-        {ticket.agentId ? (
-          <Button variant="outline" size="sm" onPress={handleOpenAgent} testID="ticket-open-agent">
-            {t("tickets.openAgent")}
-          </Button>
-        ) : null}
-        <Button variant="outline" size="sm" onPress={handleEdit}>
-          {t("tickets.edit")}
-        </Button>
-        {ticket.status === "done" ? null : (
-          <Button variant="outline" size="sm" onPress={handleDone} testID="ticket-done">
-            {t("tickets.moves.done")}
-          </Button>
-        )}
-      </View>
-      <MarkdownRenderer text={ticket.description} serverId={serverId} />
+    <View style={styles.thread} testID="ticket-thread">
+      <Text style={styles.heading}>{t("tickets.answers")}</Text>
+      {comments?.length === 0 && !isRunning ? (
+        <Text style={styles.muted}>{t("tickets.noAnswer")}</Text>
+      ) : null}
       {comments?.map((comment) => (
         <Comment key={comment.id} comment={comment} serverId={serverId} />
       ))}
+      {isRunning ? (
+        <Text style={styles.muted} testID="ticket-working">
+          {t("tickets.working")}
+        </Text>
+      ) : null}
       {thread.isLoading ? <ThemedSpinner uniProps={mutedIconColorMapping} /> : null}
       {thread.error ? (
         <Text style={settingsStyles.rowError}>{toErrorMessage(thread.error)}</Text>
       ) : null}
       <ReplyForm ticket={ticket} controller={controller} />
-    </AdaptiveModalSheet>
+    </View>
   );
 }
 
@@ -104,7 +59,10 @@ function Comment({ comment, serverId }: { comment: TicketComment; serverId: stri
   const names = { user: t("tickets.you"), system: "Paseo" };
   const name = author.kind === "agent" ? author.name : names[author.kind];
   return (
-    <View style={styles.comment} testID={`ticket-comment-${comment.id}`}>
+    <View
+      style={author.kind === "agent" ? styles.answer : styles.comment}
+      testID={`ticket-comment-${comment.id}`}
+    >
       <View style={styles.commentHeader}>
         <Text style={styles.author}>{name}</Text>
         <Text style={styles.muted}>{formatTimeAgo(new Date(comment.createdAt))}</Text>
@@ -167,24 +125,24 @@ function ReplyForm({ ticket, controller }: { ticket: Ticket; controller: TicketB
 }
 
 const styles = StyleSheet.create((theme) => ({
-  meta: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "center",
-    gap: theme.spacing[2],
+  thread: { gap: theme.spacing[3] },
+  heading: {
+    color: theme.colors.foreground,
+    fontSize: theme.fontSize.base,
+    fontWeight: theme.fontWeight.medium,
   },
-  actions: { flexDirection: "row", flexWrap: "wrap", gap: theme.spacing[2] },
   muted: { color: theme.colors.foregroundMuted, fontSize: theme.fontSize.sm },
-  branch: {
-    color: theme.colors.foregroundMuted,
-    fontSize: theme.fontSize.sm,
-    fontFamily: theme.fontFamily.mono,
-  },
   comment: {
     gap: theme.spacing[1],
-    paddingTop: theme.spacing[3],
-    borderTopWidth: 1,
-    borderTopColor: theme.colors.border,
+    paddingHorizontal: theme.spacing[4],
+  },
+  answer: {
+    gap: theme.spacing[1],
+    padding: theme.spacing[4],
+    borderRadius: theme.borderRadius.lg,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    backgroundColor: theme.colors.surface1,
   },
   commentHeader: { flexDirection: "row", alignItems: "center", gap: theme.spacing[2] },
   author: { color: theme.colors.foreground, fontSize: theme.fontSize.sm },

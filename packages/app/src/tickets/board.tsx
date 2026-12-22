@@ -2,7 +2,8 @@ import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, Text, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
-import type { Ticket } from "@getpaseo/protocol/tickets";
+import type { Ticket, TicketStatus } from "@getpaseo/protocol/tickets";
+import { identityTint } from "@/styles/identity-colors";
 import { buildTicketColumns, type TicketColumn } from "./board-model";
 import { DraggableTicket, TicketDragScope, TicketDropColumn } from "./drag";
 import { TicketCard, type TicketCardProps } from "./ticket-card";
@@ -42,7 +43,7 @@ export function TicketBoardView({
     [actions, describe],
   );
   return (
-    <TicketDragScope tickets={tickets} onMove={actions.onMove} renderOverlay={renderOverlay}>
+    <TicketDragScope tickets={tickets} onDrop={actions.onDrop} renderOverlay={renderOverlay}>
       <ScrollView horizontal contentContainerStyle={styles.board} testID="ticket-board">
         {columns.map((column) => (
           <ColumnView key={column.status} column={column} describe={describe} actions={actions} />
@@ -50,6 +51,23 @@ export function TicketBoardView({
       </ScrollView>
     </TicketDragScope>
   );
+}
+
+function columnTint(status: TicketStatus) {
+  switch (status) {
+    case "backlog":
+      return styles.backlog;
+    case "queued":
+      return styles.queued;
+    case "in_progress":
+      return styles.inProgress;
+    case "blocked":
+      return styles.blocked;
+    case "review":
+      return styles.review;
+    case "done":
+      return styles.done;
+  }
 }
 
 function ColumnView({
@@ -66,7 +84,7 @@ function ColumnView({
     <TicketDropColumn status={column.status}>
       {({ isTarget }) => (
         <View
-          style={[styles.column, isTarget && styles.columnTarget]}
+          style={[styles.column, columnTint(column.status), isTarget && styles.columnTarget]}
           testID={`ticket-column-${column.status}`}
         >
           <View style={styles.columnHeader}>
@@ -99,9 +117,16 @@ const styles = StyleSheet.create((theme) => ({
     maxWidth: COLUMN_MAX_WIDTH,
     minHeight: 0,
     borderRadius: theme.borderRadius.lg,
-    backgroundColor: theme.colors.surface2,
+    borderWidth: 1,
+    borderColor: "transparent",
   },
-  columnTarget: { backgroundColor: theme.colors.surface3 },
+  backlog: { backgroundColor: theme.colors.surface2 },
+  queued: { backgroundColor: identityTint("violet", theme.colorScheme) },
+  inProgress: { backgroundColor: identityTint("blue", theme.colorScheme) },
+  blocked: { backgroundColor: theme.colors.statusDangerTint },
+  review: { backgroundColor: theme.colors.statusWarningTint },
+  done: { backgroundColor: theme.colors.statusSuccessTint },
+  columnTarget: { borderColor: theme.colors.accent },
   columnHeader: {
     flexDirection: "row",
     alignItems: "center",
