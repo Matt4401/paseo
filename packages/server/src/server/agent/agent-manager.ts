@@ -10327,6 +10327,11 @@ export class AgentManager {
     return Array.from(new Set([...this.providerEnabled.keys(), ...this.clients.keys()]));
   }
 
+  /** Whether an agent profile may choose the skills of this provider's agents. */
+  supportsSkillSelection(provider: AgentProvider): boolean {
+    return this.clients.get(provider)?.capabilities.supportsSkillSelection === true;
+  }
+
   private requireClient(provider: AgentProvider): AgentClient {
     const client = this.clients.get(provider);
     if (!client) {

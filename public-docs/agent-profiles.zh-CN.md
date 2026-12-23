@@ -42,6 +42,14 @@ Agent 配置保存在该主机的 `daemon.agentProfiles` 中。可用的设置�
 
 值存储在主机上，仅你的用户可读。Paseo 不会再次显示，但 Agent 可以读取自己的环境变量。Agent 会保留创建时的技能和服务器；修改后的值在下次启动时生效。
 
+### 让 Agent 来完成 {#ask-an-agent}
+
+启用 [Paseo 工具](/docs/orchestration#get-started)后，你可以要求正在对话的 Agent 创建、修改和删除技能与配置：
+
+> 创建一个专门处理数据库迁移的 Agent，为它选好技能，然后为 users 表创建工单并指派给它。
+
+MCP 服务器和环境变量仍由你自己添加。正在使用的技能或配置不会被删除，正在处理工单的 Agent 也不能修改它们。
+
 ## 用说明指导委派 {#guide-delegation-with-notes}
 
 **适用场景**字段存储该配置的路由说明。Paseo 会通过 [`list_profiles`](/docs/reference/mcp#list_profiles) 工具向负责编排的 Agent 公开已保存的 Agent 配置及其说明，方便它在启动子 Agent 前先做判断。

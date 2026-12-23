@@ -76,6 +76,8 @@ import {
 import { createWorkspaceArchive, type WorkspaceArchive } from "../../workspace-archive/index.js";
 import { createAgentCommand } from "../create-agent/create.js";
 import { profileLaunchInput } from "../create-agent/profile.js";
+import type { AgentLibrary } from "../../agent-library/index.js";
+import { registerAgentLibraryTools } from "../../agent-library/tools.js";
 import { registerTicketTools } from "../../tickets/tools.js";
 import type { Tickets } from "../../tickets/index.js";
 import { inheritWorkspaceBackground } from "../create-agent/intent.js";
@@ -180,7 +182,8 @@ export interface PaseoToolHostDependencies {
   scheduleService?: ScheduleService | null;
   tickets?: Tickets;
   providerSnapshotManager: ProviderSnapshotManager;
-  daemonConfigStore?: Pick<DaemonConfigStore, "get">;
+  daemonConfigStore?: Pick<DaemonConfigStore, "get" | "patch">;
+  agentLibrary?: AgentLibrary;
   github?: ForgeService;
   workspaceGitService?: Pick<
     WorkspaceGitService,
@@ -1690,6 +1693,16 @@ function createToolCatalog(
       resolveCallerAgent,
     });
   }
+
+  registerAgentLibraryTools({
+    registerTool,
+    library: options.agentLibrary,
+    config: daemonConfigStore,
+    providers: providerSnapshotManager,
+    supportsSkills: (provider) => agentManager.supportsSkillSelection(provider),
+    tickets: options.tickets,
+    callerAgentId,
+  });
 
   if (options.tickets) {
     registerTicketTools({

@@ -1,4 +1,5 @@
 import type { Ticket, TicketComment } from "@getpaseo/protocol/tickets";
+import type { AgentLibrary } from "../../agent-library/index.js";
 import type { Tickets } from "../../tickets/index.js";
 import {
   Client as McpClientV2,
@@ -307,6 +308,18 @@ function createBrowserToolsBrokerFixture(
   return broker;
 }
 
+function createConformanceLibrary(): AgentLibrary {
+  const skill = { name: "review", description: "Reviews" };
+  return {
+    snapshot: async () => ({ skills: [skill], mcpServers: [], profileEnvKeys: {} }),
+    listImportableSkills: async () => [{ ...skill, name: "deploy", path: "/skills/deploy" }],
+    readSkill: async () => "content",
+    saveSkill: async () => skill,
+    importSkill: async () => skill,
+    deleteSkill: async () => {},
+  } as Partial<AgentLibrary> as AgentLibrary;
+}
+
 function createConformanceTickets(): Tickets {
   const ticket: Ticket = {
     id: 1,
@@ -336,7 +349,7 @@ function createConformanceTickets(): Tickets {
   return {
     start: async () => {},
     close: () => {},
-    list: () => [ticket],
+    list: (filter) => (filter?.profileId ? [] : [ticket]),
     get: () => ({ ticket, comments }),
     create: async () => ticket,
     update: async () => ticket,
@@ -416,7 +429,9 @@ function createConformanceDeps(options?: {
     model: "gpt-5.4",
     notes: "Conformance profile",
   };
+  let agentProfiles = [profile];
   const agentManager = {
+    supportsSkillSelection: () => true,
     getAgent: (id) => agents.get(id) ?? null,
     listAgents: () => [...agents.values()],
     getTimeline: async () => [],
@@ -474,6 +489,7 @@ function createConformanceDeps(options?: {
     | "assertSettingsMutationAllowedDuringSwitch"
     | "createAgent"
     | "setAgentMode"
+    | "supportsSkillSelection"
     | "updateAgentMetadata"
     | "getActiveCaller"
     | "archiveAgentForClient"
@@ -705,14 +721,18 @@ function createConformanceDeps(options?: {
     changeRequestWatches,
     providerSnapshotManager,
     daemonConfigStore: {
-      get: () => ({ agentProfiles: [profile] }),
-    } as PaseoToolHostDependencies["daemonConfigStore"],
+      get: () => ({ agentProfiles }),
+      patch: async (change: (current: { agentProfiles: AgentProfile[] }) => unknown) => {
+        ({ agentProfiles } = change({ agentProfiles }) as { agentProfiles: AgentProfile[] });
+      },
+    } as unknown as PaseoToolHostDependencies["daemonConfigStore"],
     workspaceRegistry,
     projectRegistry,
     workspaceScripts,
     terminalManager,
     scheduleService,
     tickets: createConformanceTickets(),
+    agentLibrary: createConformanceLibrary(),
     projectConfigStore: createTestProjectConfigStore(),
     listActiveWorkspaces: async () => [workspace],
     createWorkspaceArchive: () => workspaceArchive,
@@ -796,6 +816,15 @@ const TOOL_INPUTS: Record<string, Record<string, unknown>> = {
   kill_terminal: { terminalId: "term-1" },
   capture_terminal: { terminalId: "term-1" },
   send_terminal_keys: { terminalId: "term-1", keys: "Enter" },
+  list_skills: {},
+  read_skill: { name: "review" },
+  create_skill: { content: "content" },
+  import_skill: { name: "deploy" },
+  update_skill: { content: "content" },
+  delete_skill: { name: "review" },
+  create_profile: { name: "Reviewer", provider: "codex", skills: ["review"] },
+  update_profile: { profileId: "prof-1", notes: "For reviews" },
+  delete_profile: { profileId: "prof-1" },
   create_ticket: { title: "Fix login", description: "It fails", projectId: "project-1" },
   list_tickets: { allProjects: true },
   get_ticket: { ticketId: 1 },

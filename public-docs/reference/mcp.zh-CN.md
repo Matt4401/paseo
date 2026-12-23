@@ -325,6 +325,122 @@ Paseo 全部 77 个内置工具的完整参考，分为两个作用域：
 
 :::
 
+## Agent 与技能 {#agents-and-skills}
+
+这些工具用于修改 [Agent 配置](/docs/agent-profiles#agent-library)中介绍的配置方案和技能。Agent 在你提出要求时使用它们；正在处理工单的 Agent 只能读取。
+
+:::entry[`list_skills` — 列出库中的技能和 MCP 服务器 {#list_skills}]
+**作用域**：`both` · **分组**：`orchestration` · **权限**：`daemon.read`
+
+返回库中的技能及使用它们的配置方案、可导入的已安装技能，以及 MCP 服务器。无参数。
+
+:::
+
+:::entry[`read_skill` — 读取技能 {#read_skill}]
+**作用域**：`both` · **分组**：`orchestration` · **权限**：`daemon.read`
+
+返回库中技能的 `SKILL.md`。
+
+| 参数   | 类型     | 必填 | 说明       |
+| ------ | -------- | ---- | ---------- |
+| `name` | `string` | 是   | 技能名称。 |
+
+:::
+
+:::entry[`create_skill` — 创建技能 {#create_skill}]
+**作用域**：`both` · **分组**：`orchestration` · **权限**：`daemon.manage`
+
+向库中添加技能。
+
+| 参数      | 类型     | 必填 | 说明                                                            |
+| --------- | -------- | ---- | --------------------------------------------------------------- |
+| `content` | `string` | 是   | 完整的 `SKILL.md`，frontmatter 中包含 `name` 和 `description`。 |
+
+:::
+
+:::entry[`import_skill` — 导入已安装的技能 {#import_skill}]
+**作用域**：`both` · **分组**：`orchestration` · **权限**：`daemon.manage`
+
+将已安装的技能及其文件复制到库中。
+
+| 参数   | 类型     | 必填 | 说明       |
+| ------ | -------- | ---- | ---------- |
+| `name` | `string` | 是   | 技能名称。 |
+
+:::
+
+:::entry[`update_skill` — 修改技能 {#update_skill}]
+**作用域**：`both` · **分组**：`orchestration` · **权限**：`daemon.manage`
+
+替换 frontmatter 所指技能的 `SKILL.md`。
+
+| 参数      | 类型     | 必填 | 说明                                                            |
+| --------- | -------- | ---- | --------------------------------------------------------------- |
+| `content` | `string` | 是   | 完整的 `SKILL.md`，frontmatter 中包含 `name` 和 `description`。 |
+
+:::
+
+:::entry[`delete_skill` — 删除技能 {#delete_skill}]
+**作用域**：`both` · **分组**：`orchestration` · **权限**：`daemon.manage`
+
+删除库中的技能。仍有配置方案使用时会被拒绝。
+
+| 参数   | 类型     | 必填 | 说明       |
+| ------ | -------- | ---- | ---------- |
+| `name` | `string` | 是   | 技能名称。 |
+
+:::
+
+:::entry[`create_profile` — 创建 Agent 配置方案 {#create_profile}]
+**作用域**：`both` · **分组**：`orchestration` · **权限**：`daemon.manage`
+
+创建 Agent 配置方案。其 ID 可作为 `create_ticket` 或 `create_agent` 的 `profile`。
+
+| 参数               | 类型       | 必填 | 说明                                  |
+| ------------------ | ---------- | ---- | ------------------------------------- |
+| `name`             | `string`   | 是   | 配置方案名称，在主机上唯一。          |
+| `provider`         | `string`   | 是   | Provider ID。                         |
+| `model`            | `string`   | 否   | 来自 `list_models` 的模型 ID。        |
+| `modeId`           | `string`   | 否   | 来自 `list_providers` 的模式 ID。     |
+| `thinkingOptionId` | `string`   | 否   | 来自 `list_models` 的思考选项 ID。    |
+| `systemPrompt`     | `string`   | 否   | 该配置方案下每个 Agent 的指令。       |
+| `notes`            | `string`   | 否   | 该配置方案的适用场景。                |
+| `skills`           | `string[]` | 否   | Agent 可使用的库中技能。              |
+| `mcpServerIds`     | `string[]` | 否   | 来自 `list_skills` 的 MCP 服务器 ID。 |
+
+:::
+
+:::entry[`update_profile` — 修改 Agent 配置方案 {#update_profile}]
+**作用域**：`both` · **分组**：`orchestration` · **权限**：`daemon.manage`
+
+修改所给字段。`null` 会清除字段。
+
+| 参数               | 类型               | 必填 | 说明                                            |
+| ------------------ | ------------------ | ---- | ----------------------------------------------- |
+| `profileId`        | `string`           | 是   | 来自 `list_profiles` 的 Agent 配置方案 ID。     |
+| `name`             | `string`           | 否   | 新名称。                                        |
+| `provider`         | `string`           | 否   | Provider ID。更改后会清除模型、模式和思考选项。 |
+| `model`            | `string \| null`   | 否   | 来自 `list_models` 的模型 ID。                  |
+| `modeId`           | `string \| null`   | 否   | 来自 `list_providers` 的模式 ID。               |
+| `thinkingOptionId` | `string \| null`   | 否   | 来自 `list_models` 的思考选项 ID。              |
+| `systemPrompt`     | `string \| null`   | 否   | 该配置方案下每个 Agent 的指令。                 |
+| `notes`            | `string \| null`   | 否   | 该配置方案的适用场景。                          |
+| `skills`           | `string[] \| null` | 否   | Agent 可使用的库中技能。                        |
+| `mcpServerIds`     | `string[]`         | 否   | 来自 `list_skills` 的 MCP 服务器 ID。           |
+
+:::
+
+:::entry[`delete_profile` — 删除 Agent 配置方案 {#delete_profile}]
+**作用域**：`both` · **分组**：`orchestration` · **权限**：`daemon.manage`
+
+删除配置方案及其环境变量。仍有未完成的工单指派给它时会被拒绝。
+
+| 参数        | 类型     | 必填 | 说明                                        |
+| ----------- | -------- | ---- | ------------------------------------------- |
+| `profileId` | `string` | 是   | 来自 `list_profiles` 的 Agent 配置方案 ID。 |
+
+:::
+
 ## 工单 {#tickets}
 
 工单的运行方式见[工单](/docs/tickets)。

@@ -325,6 +325,122 @@ Switches an agent's operational mode (for example `plan`, `bypassPermissions`, `
 
 :::
 
+## Agents and skills {#agents-and-skills}
+
+These tools change the profiles and skills described in [Agent profiles](/docs/agent-profiles#agent-library). Agents use them when you ask. Agents working on a ticket can only read.
+
+:::entry[`list_skills` — List library skills and MCP servers {#list_skills}]
+**Scope**: `both` · **Group**: `orchestration` · **Permission**: `daemon.read`
+
+Returns the library skills with the profiles that use them, the installed skills that can be imported, and the MCP servers. Takes no parameters.
+
+:::
+
+:::entry[`read_skill` — Read a skill {#read_skill}]
+**Scope**: `both` · **Group**: `orchestration` · **Permission**: `daemon.read`
+
+Returns the `SKILL.md` of a library skill.
+
+| Parameter | Type     | Required | Description |
+| --------- | -------- | -------- | ----------- |
+| `name`    | `string` | Yes      | Skill name. |
+
+:::
+
+:::entry[`create_skill` — Create a skill {#create_skill}]
+**Scope**: `both` · **Group**: `orchestration` · **Permission**: `daemon.manage`
+
+Adds a skill to the library.
+
+| Parameter | Type     | Required | Description                                                             |
+| --------- | -------- | -------- | ----------------------------------------------------------------------- |
+| `content` | `string` | Yes      | The whole `SKILL.md`, with `name` and `description` in its frontmatter. |
+
+:::
+
+:::entry[`import_skill` — Import an installed skill {#import_skill}]
+**Scope**: `both` · **Group**: `orchestration` · **Permission**: `daemon.manage`
+
+Copies an installed skill and its files into the library.
+
+| Parameter | Type     | Required | Description |
+| --------- | -------- | -------- | ----------- |
+| `name`    | `string` | Yes      | Skill name. |
+
+:::
+
+:::entry[`update_skill` — Change a skill {#update_skill}]
+**Scope**: `both` · **Group**: `orchestration` · **Permission**: `daemon.manage`
+
+Replaces the `SKILL.md` of the skill named in the frontmatter.
+
+| Parameter | Type     | Required | Description                                                             |
+| --------- | -------- | -------- | ----------------------------------------------------------------------- |
+| `content` | `string` | Yes      | The whole `SKILL.md`, with `name` and `description` in its frontmatter. |
+
+:::
+
+:::entry[`delete_skill` — Delete a skill {#delete_skill}]
+**Scope**: `both` · **Group**: `orchestration` · **Permission**: `daemon.manage`
+
+Deletes a library skill. Refused while a profile uses it.
+
+| Parameter | Type     | Required | Description |
+| --------- | -------- | -------- | ----------- |
+| `name`    | `string` | Yes      | Skill name. |
+
+:::
+
+:::entry[`create_profile` — Create an agent profile {#create_profile}]
+**Scope**: `both` · **Group**: `orchestration` · **Permission**: `daemon.manage`
+
+Creates an agent profile. Its ID goes in `profile` of `create_ticket` or `create_agent`.
+
+| Parameter          | Type       | Required | Description                                   |
+| ------------------ | ---------- | -------- | --------------------------------------------- |
+| `name`             | `string`   | Yes      | Profile name, used once per host.             |
+| `provider`         | `string`   | Yes      | Provider ID.                                  |
+| `model`            | `string`   | No       | Model ID from `list_models`.                  |
+| `modeId`           | `string`   | No       | Mode ID from `list_providers`.                |
+| `thinkingOptionId` | `string`   | No       | Thinking option ID from `list_models`.        |
+| `systemPrompt`     | `string`   | No       | Instructions for every agent of this profile. |
+| `notes`            | `string`   | No       | When to use the profile.                      |
+| `skills`           | `string[]` | No       | Library skills the agent may use.             |
+| `mcpServerIds`     | `string[]` | No       | MCP server IDs from `list_skills`.            |
+
+:::
+
+:::entry[`update_profile` — Change an agent profile {#update_profile}]
+**Scope**: `both` · **Group**: `orchestration` · **Permission**: `daemon.manage`
+
+Changes the given fields. `null` clears a field.
+
+| Parameter          | Type               | Required | Description                                                          |
+| ------------------ | ------------------ | -------- | -------------------------------------------------------------------- |
+| `profileId`        | `string`           | Yes      | Agent profile ID from `list_profiles`.                               |
+| `name`             | `string`           | No       | New name.                                                            |
+| `provider`         | `string`           | No       | Provider ID. Changing it clears the model, mode and thinking option. |
+| `model`            | `string \| null`   | No       | Model ID from `list_models`.                                         |
+| `modeId`           | `string \| null`   | No       | Mode ID from `list_providers`.                                       |
+| `thinkingOptionId` | `string \| null`   | No       | Thinking option ID from `list_models`.                               |
+| `systemPrompt`     | `string \| null`   | No       | Instructions for every agent of this profile.                        |
+| `notes`            | `string \| null`   | No       | When to use the profile.                                             |
+| `skills`           | `string[] \| null` | No       | Library skills the agent may use.                                    |
+| `mcpServerIds`     | `string[]`         | No       | MCP server IDs from `list_skills`.                                   |
+
+:::
+
+:::entry[`delete_profile` — Delete an agent profile {#delete_profile}]
+**Scope**: `both` · **Group**: `orchestration` · **Permission**: `daemon.manage`
+
+Deletes a profile and its environment variables. Refused while a ticket that is not done is assigned to it.
+
+| Parameter   | Type     | Required | Description                            |
+| ----------- | -------- | -------- | -------------------------------------- |
+| `profileId` | `string` | Yes      | Agent profile ID from `list_profiles`. |
+
+:::
+
 ## Tickets {#tickets}
 
 See [Tickets](/docs/tickets) for how tickets run.

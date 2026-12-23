@@ -1,3 +1,5 @@
+import type { AgentLibrary } from "../../agent-library/index.js";
+import type { DaemonConfigStore } from "../../daemon-config-store.js";
 import type { Tickets } from "../../tickets/index.js";
 import { DAEMON_PERMISSIONS } from "@getpaseo/protocol/messages";
 import pino from "pino";
@@ -62,6 +64,8 @@ function createMinimalDeps(
 
   return {
     tickets: {} as Tickets,
+    agentLibrary: {} as AgentLibrary,
+    daemonConfigStore: {} as DaemonConfigStore,
     agentManager,
     agentStorage,
     providerSnapshotManager,

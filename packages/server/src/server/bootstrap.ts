@@ -2025,6 +2025,7 @@ async function assemblePaseoDaemon({
     getDaemonTcpPort: () => (boundListenTarget?.type === "tcp" ? boundListenTarget.port : null),
     scheduleService,
     tickets,
+    agentLibrary,
     providerSnapshotManager,
     daemonConfigStore,
     resolveTargetUsageReports: async (targets) => {
