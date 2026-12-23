@@ -24,7 +24,7 @@ interface PageLayoutProps {
   title?: string;
   /** Short page description shown below the title on desktop and above the body on compact. */
   description?: string;
-  /** Compact back button. Defaults to navigating back. */
+  /** Back button. Compact always has one, which navigates back by default. */
   onBack?: () => void;
   testID?: string;
   titleTestID?: string;
@@ -80,7 +80,7 @@ export function PageLayout({
       {isCompact ? (
         <BackHeader title={title} onBack={onBack} rightContent={actions} />
       ) : (
-        <MenuHeader borderless />
+        <MenuHeader borderless onBack={onBack} />
       )}
       <PageScrollView
         // Leave room for field borders and padding around the focused native input.

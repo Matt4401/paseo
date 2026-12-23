@@ -31,7 +31,7 @@ function toStatus(id: unknown): TicketStatus | null {
 
 export function TicketDragScope({
   tickets,
-  onMove,
+  onDrop,
   renderOverlay,
   children,
 }: TicketDragScopeProps) {
@@ -51,10 +51,9 @@ export function TicketDragScope({
       setDragged(null);
       const ticket = findTicket(event.active.id);
       const column = toStatus(event.over?.id);
-      const move = ticket && column ? resolveTicketDrop(ticket, column) : null;
-      if (ticket && move) onMove(ticket, move);
+      if (ticket && column) onDrop(ticket, column);
     },
-    [findTicket, onMove],
+    [findTicket, onDrop],
   );
   const handleCancel = useCallback(() => setDragged(null), []);
   return (
@@ -102,7 +101,8 @@ export function TicketDropColumn({
   const { setNodeRef, isOver } = useDroppable({ id: status });
   const { active } = useDndContext();
   const ticket = active?.data.current?.["ticket"] as Ticket | undefined;
-  const isTarget = isOver && ticket !== undefined && resolveTicketDrop(ticket, status) !== null;
+  const drop = isOver && ticket ? resolveTicketDrop(ticket, status) : null;
+  const isTarget = drop !== null && "move" in drop;
   return (
     <div ref={setNodeRef} style={COLUMN_STYLE}>
       {children({ isTarget })}

@@ -5,6 +5,7 @@ import {
   buildTicketColumns,
   parseTicketLabels,
   resolveTicketDrop,
+  ticketRun,
   type TicketColumn,
 } from "./board-model";
 
@@ -61,21 +62,40 @@ describe("columns", () => {
 
 describe("moves", () => {
   test.each([
-    [{ status: "backlog" } as const, ["queued", "done"]],
-    [{ status: "backlog", profileId: null } as const, ["done"]],
-    [{ status: "in_progress" } as const, ["backlog", "done"]],
-    [{ status: "review" } as const, ["queued", "backlog", "done"]],
-    [{ status: "done" } as const, ["queued", "backlog"]],
+    [{ status: "backlog" } as const, ["queued", "blocked", "review", "done"]],
+    [
+      { status: "backlog", profileId: null } as const,
+      ["queued", "in_progress", "blocked", "review", "done"],
+    ],
+    [{ status: "in_progress" } as const, ["backlog", "blocked", "review", "done"]],
+    [{ status: "review" } as const, ["queued", "backlog", "blocked", "done"]],
+    [
+      { status: "done", profileId: null } as const,
+      ["queued", "in_progress", "backlog", "blocked", "review"],
+    ],
   ])("%o can go to %o", (overrides, moves) => {
     expect(availableTicketMoves(ticket(overrides))).toEqual(moves);
   });
 
-  test("dropping on In progress starts the ticket; the agent's columns take nothing", () => {
-    expect(resolveTicketDrop(ticket(), "in_progress")).toBe("queued");
-    expect(resolveTicketDrop(ticket({ profileId: null }), "in_progress")).toBeNull();
-    expect(resolveTicketDrop(ticket(), "review")).toBeNull();
-    expect(resolveTicketDrop(ticket(), "backlog")).toBeNull();
+  test.each([
+    [{}, "backlog", null],
+    [{}, "in_progress", { move: "queued" }],
+    [{ profileId: null }, "in_progress", { move: "in_progress" }],
+    [{ profileId: null }, "queued", { move: "queued" }],
+    [{ status: "in_progress" }, "queued", { refusal: "alreadyRunning" }],
+    [{ status: "queued" }, "in_progress", { refusal: "alreadyQueued" }],
+  ] as const)("dropping %o on %s gives %o", (overrides, column, result) => {
+    expect(resolveTicketDrop(ticket(overrides), column)).toEqual(result);
   });
+});
+
+test.each([
+  [{ status: "in_progress" }, "running"],
+  [{ status: "queued" }, "waiting"],
+  [{ status: "review" }, "stopped"],
+  [{ status: "in_progress", profileId: null }, "unassigned"],
+] as const)("the run of %o is %s", (overrides, run) => {
+  expect(ticketRun(ticket(overrides))).toBe(run);
 });
 
 test("labels are split on commas, without blanks or repeats", () => {

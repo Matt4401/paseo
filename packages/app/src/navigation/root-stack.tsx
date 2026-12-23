@@ -35,6 +35,9 @@ export const PROTECTED_ROOT_SCREENS = [
 
 export const UNPROTECTED_ROOT_SCREENS = [
   "h/[serverId]",
+  "tickets/[serverId]/agents",
+  "tickets/[serverId]/skills",
+  "tickets/[serverId]/[ticketId]",
   "settings/device-hosts/[serverId]",
   "settings/hosts/[serverId]/index",
   "settings/hosts/[serverId]/[hostSection]",

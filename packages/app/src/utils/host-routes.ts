@@ -416,6 +416,18 @@ export function buildTicketsRoute() {
   return "/tickets" as const;
 }
 
+export function buildTicketRoute(serverId: string, ticketId: number) {
+  return `/tickets/${encodeSegment(serverId)}/${ticketId}` as const;
+}
+
+export function buildTicketAgentsRoute(serverId: string) {
+  return `/tickets/${encodeSegment(serverId)}/agents` as const;
+}
+
+export function buildTicketSkillsRoute(serverId: string) {
+  return `/tickets/${encodeSegment(serverId)}/skills` as const;
+}
+
 export function buildSchedulesRoute() {
   return "/schedules" as const;
 }

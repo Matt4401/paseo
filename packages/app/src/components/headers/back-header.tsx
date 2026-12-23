@@ -1,4 +1,4 @@
-import { useCallback, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable } from "react-native";
 import { router } from "expo-router";
@@ -27,29 +27,28 @@ export function BackHeader({ title, rightContent, onBack }: BackHeaderProps) {
   return <DesktopBackHeader title={title} rightContent={rightContent} onBack={onBack} />;
 }
 
-function DesktopBackHeader({ title, rightContent, onBack }: BackHeaderProps) {
+export function HeaderBackButton({ onPress, label }: { onPress?: () => void; label?: string }) {
   const { theme } = useUnistyles();
   const { t } = useTranslation();
-  const handleBack = useCallback(() => {
-    if (onBack) {
-      onBack();
-      return;
-    }
-    goBack();
-  }, [onBack]);
+  return (
+    <Pressable
+      onPress={onPress ?? goBack}
+      style={styles.backButton}
+      accessibilityRole="button"
+      accessibilityLabel={label ?? t("common.actions.back")}
+      testID="header-back"
+    >
+      <ArrowLeft size={theme.iconSize.lg} color={theme.colors.foregroundMuted} />
+    </Pressable>
+  );
+}
 
+function DesktopBackHeader({ title, rightContent, onBack }: BackHeaderProps) {
   return (
     <ScreenHeader
       left={
         <>
-          <Pressable
-            onPress={handleBack}
-            style={styles.backButton}
-            accessibilityRole="button"
-            accessibilityLabel={t("common.actions.back")}
-          >
-            <ArrowLeft size={theme.iconSize.lg} color={theme.colors.foregroundMuted} />
-          </Pressable>
+          <HeaderBackButton onPress={onBack} />
           {title && <ScreenTitle>{title}</ScreenTitle>}
         </>
       }

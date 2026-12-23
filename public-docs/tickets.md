@@ -24,14 +24,18 @@ Assigning the ticket starts a new agent from the profile in its own [worktree](/
 
 | Status      | Meaning                                                                   |
 | ----------- | ------------------------------------------------------------------------- |
-| Backlog     | Not assigned.                                                             |
+| Backlog     | Not started.                                                              |
 | Queued      | Assigned, and waiting for a free place.                                   |
-| In progress | The agent works.                                                          |
+| In progress | The agent works, or you do.                                               |
 | Blocked     | The agent has a question, waits for a permission, failed, or was stopped. |
 | Review      | The agent finished. Check its work.                                       |
 | Done        | You accepted the work.                                                    |
 
-The **Tickets** board shows a column per status, for one project or for all of them. Select a card to read its thread, reply, or open the agent's chat. Drag a card with a mouse, or use its menu, to start it, send it back to the backlog, or mark it done.
+The **Tickets** board shows a column per status, for one project or for all of them. Select a card to open the ticket: the instruction, the agent's answers, and, on the side, its status, its agent and how long it has been running. **Show activity** follows the agent's commands and messages live. **Stop** and **Restart** control the work. Drag a card with a mouse, or use its menu, to put it in another column.
+
+Moving an assigned ticket to Queued or In progress starts its agent. Moving it to another column stops the agent. A ticket without an agent goes in any column and starts nothing, so you can also track work you do yourself.
+
+**Agents** and **Skills** above the board open your [agent profiles](/docs/agent-profiles) and your skills.
 
 You can also ask your agent "where are my tickets?". It is not notified when a ticket changes.
 
@@ -39,7 +43,7 @@ When it stops, the agent comments on the ticket. If it does not, Paseo posts its
 
 ## Reply {#reply}
 
-Reply on the card, or tell your agent what to answer. The ticket's agent resumes in the same worktree with your reply. You can also answer in the ticket agent's own chat.
+Reply on the ticket, or tell your agent what to answer. The ticket's agent resumes in the same worktree with your reply. You can also answer in the ticket agent's own chat.
 
 ## Finish {#finish}
 

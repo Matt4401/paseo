@@ -30,6 +30,8 @@ class FakeAgents implements TicketRunner {
   startError: Error | null = null;
   /** Set to keep agents starting until it resolves. */
   startGate: Promise<void> | null = null;
+  /** Set to keep agents stopping until it resolves. */
+  stopGate: Promise<void> | null = null;
   private listener: (agentId: string, change: "canceled" | "other") => void = () => {};
 
   async projectExists(projectId: string) {
@@ -60,6 +62,7 @@ class FakeAgents implements TicketRunner {
   }
   async stop(agentId: string) {
     this.stopped.push(agentId);
+    if (this.stopGate) await this.stopGate;
     this.states.set(agentId, { kind: "idle", lastMessage: null });
     this.listener(agentId, "canceled");
   }
@@ -160,6 +163,20 @@ describe("starting work", () => {
     expect(agents.started[0]).toMatchObject({ profileId: "dev", workspaceId: `workspace-${id}` });
     expect(agents.started[0]?.prompt).toContain("It fails.");
     expect(agents.started[0]?.prompt).toContain("comment_ticket");
+  });
+
+  test("a ticket says when its work last began", async () => {
+    const { id, agentId } = await startOne();
+    const startedAt = tickets.get(id).ticket.startedAt;
+    expect(startedAt).toEqual(expect.any(String));
+
+    agents.become(agentId, { kind: "idle", lastMessage: "Done." });
+    await expectStatus(id, "review");
+    expect(tickets.get(id).ticket.startedAt).toBe(startedAt);
+
+    await tickets.comment(id, { body: "Again" }, USER);
+    await expectStatus(id, "in_progress");
+    expect(tickets.get(id).ticket.startedAt! > startedAt!).toBe(true);
   });
 
   test("waiting tickets start by priority when a place is free", async () => {
@@ -346,6 +363,8 @@ describe("changing a ticket", () => {
 
   test.each([
     [{ status: "done" } as const, "done"],
+    [{ status: "blocked" } as const, "blocked"],
+    [{ status: "review" } as const, "review"],
     [{ status: "backlog" } as const, "backlog"],
     [{ profileId: null }, "backlog"],
   ] as const)("%o stops the agent and frees its place", async (input, status) => {
@@ -384,9 +403,79 @@ describe("changing a ticket", () => {
     expect(tickets.list()).toEqual([]);
   });
 
-  test("starting needs an assigned profile", async () => {
+  test("an agent cannot queue a ticket nobody is assigned to", async () => {
     const { id } = await create();
-    await expect(tickets.update(id, { status: "queued" }, USER)).rejects.toThrow("Assign");
+    const actor: TicketActor = { kind: "agent", agentId: "main", name: "Main" };
+    await expect(tickets.update(id, { status: "queued" }, actor)).rejects.toThrow("Assign");
+  });
+
+  test("In progress starts an assigned ticket", async () => {
+    const { id, agentId } = await startOne();
+    await tickets.update(id, { status: "review" }, USER);
+    await tickets.update(id, { status: "in_progress" }, USER);
+    await expect.poll(() => agents.sent, POLL).toMatchObject([{ agentId }]);
+    await expectStatus(id, "in_progress");
+  });
+
+  test("an agent that still works while it is stopped does not take its ticket back", async () => {
+    const { id, agentId } = await startOne();
+    let stopped = () => {};
+    agents.stopGate = new Promise((resolve) => {
+      stopped = resolve;
+    });
+    const move = tickets.update(id, { status: "review" }, USER);
+    await expectStatus(id, "review");
+    agents.become(agentId, { kind: "working" });
+    // Agent changes apply in order, so this ticket's change comes after the one above.
+    const other = await startOne();
+    agents.become(other.agentId, { kind: "idle", lastMessage: "Done." });
+    await expectStatus(other.id, "review");
+    expect(tickets.get(id).ticket.status).toBe("review");
+    stopped();
+    await move;
+    expect(tickets.get(id).ticket.status).toBe("review");
+  });
+});
+
+describe("work done by hand", () => {
+  test.each(["queued", "in_progress", "blocked", "review", "done"] as const)(
+    "an unassigned ticket can go to %s without an agent",
+    async (status) => {
+      const { id } = await create();
+      expect(await tickets.update(id, { status }, USER)).toMatchObject({ status });
+      expect(agents.started).toEqual([]);
+    },
+  );
+
+  test("a queued ticket without an agent waits until one is assigned", async () => {
+    const { id } = await create();
+    await tickets.update(id, { status: "queued" }, USER);
+    await startOne();
+    expect(tickets.get(id).ticket.status).toBe("queued");
+    await tickets.update(id, { profileId: "dev" }, USER);
+    await expectStatus(id, "in_progress");
+  });
+
+  test("it takes no place, and a comment on it is a note", async () => {
+    tickets.setActiveLimit("project-1", 1);
+    const { id } = await create();
+    await tickets.update(id, { status: "in_progress" }, USER);
+    await startOne();
+    await tickets.comment(id, { body: "Half done" }, USER);
+    expect(tickets.get(id).ticket.status).toBe("in_progress");
+    expect(agents.sent).toEqual([]);
+  });
+
+  test("the agent it was taken from no longer moves it or gets its comments", async () => {
+    const { id, agentId } = await startOne();
+    await tickets.update(id, { profileId: null, status: "in_progress" }, USER);
+    await tickets.comment(id, { body: "I do it myself" }, USER);
+    agents.become(agentId, { kind: "idle", lastMessage: "Late" });
+    const other = await startOne();
+    agents.become(other.agentId, { kind: "idle", lastMessage: "Done." });
+    await expectStatus(other.id, "review");
+    expect(tickets.get(id).ticket.status).toBe("in_progress");
+    expect(agents.sent).toEqual([]);
   });
 });
 
@@ -449,6 +538,17 @@ describe("after a restart", () => {
     await expectStatus(interrupted.id, "blocked");
     expect(lastComment(interrupted.id)?.body).toContain("Paseo restarted");
     expect(tickets.get(resumed.id).ticket.status).toBe("in_progress");
+  });
+
+  test("work done by hand stays in progress", async () => {
+    const { id } = await create();
+    await tickets.update(id, { status: "in_progress" }, USER);
+    const waiting = await startOne();
+    const runner = new FakeAgents();
+    runner.states.set(waiting.agentId, { kind: "idle", lastMessage: null });
+    await restart(runner);
+    await expectStatus(waiting.id, "blocked");
+    expect(tickets.get(id).ticket.status).toBe("in_progress");
   });
 
   test("a ticket that was waiting starts", async () => {

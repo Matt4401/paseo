@@ -3,6 +3,7 @@ import {
   TicketPrioritySchema,
   TicketProjectSchema,
   TicketSchema,
+  TicketStatusSchema,
 } from "./tickets.js";
 import {
   AgentLibrarySnapshotSchema,
@@ -2223,8 +2224,8 @@ export const TicketsUpdateRequestSchema = z.object({
   labels: z.array(z.string()).optional(),
   /** A profile assigns the ticket and starts it; null takes it back to the backlog. */
   profileId: z.string().nullable().optional(),
-  /** The other statuses follow from the agent's work. */
-  status: z.enum(["backlog", "queued", "done"]).optional(),
+  /** Where a person puts the ticket. `queued` and `in_progress` both start an assigned one. */
+  status: TicketStatusSchema.optional(),
 });
 export const TicketsCommentRequestSchema = z.object({
   type: z.literal("tickets.comment.request"),

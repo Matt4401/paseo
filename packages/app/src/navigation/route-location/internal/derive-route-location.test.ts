@@ -299,6 +299,18 @@ describe("deriveRouteLocationFromRootState", () => {
     });
     expect(ticketsRoute).toMatchObject({ pathname: "/tickets", isTicketsRoute: true });
 
+    const ticketRoute = deriveRouteLocationFromRootState({
+      index: 0,
+      routes: [
+        {
+          key: "ticket-1",
+          name: "tickets/[serverId]/[ticketId]",
+          params: { serverId: "srv-1", ticketId: "4" },
+        },
+      ],
+    });
+    expect(ticketRoute).toMatchObject({ pathname: "/tickets/srv-1/4", isTicketsRoute: true });
+
     const schedulesRoute = deriveRouteLocationFromRootState({
       index: 0,
       routes: [{ key: "sched-1", name: "schedules" }],
