@@ -53,7 +53,8 @@ courante avec la branche précédente de la stack comme source.
 
 1. `gh pr checks <n>` pour chaque PR de la chaîne → trouver la **première** branche qui échoue.
 2. `gh run view <run-id> --log-failed` : lire l'erreur réelle, l'expliquer en français en 2–3 phrases.
-3. Corriger sur cette branche, vérifier en local, commit.
+3. Corriger sur cette branche, vérifier en local, puis commiter avec le skill `commit` : un commit par cause, jamais
+   plusieurs corrections sans rapport dans le même.
 4. Propager : redescendre la stack (section 2). Si l'utilisateur veut l'appliquer lui-même, fournir un script :
 
 ```bash

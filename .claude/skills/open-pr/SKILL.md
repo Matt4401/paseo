@@ -20,6 +20,7 @@ Conflicts at any step (branch behind its base, rebase stopping, PR `DIRTY`): inv
   6. Verify with `git status` and `git rev-list --count origin/main..main` that `main` has no local commits and no changes left. Report this at the end.
 - `git log origin/main..HEAD` is empty and there is nothing uncommitted: **stop** with a clear message, there is nothing to open a PR for.
 - On a non-main branch with uncommitted changes: mention them, do not commit them unless the user asked to. When you do commit (any branch), use the `commit` skill as described above.
+- **Check the commits before the first push.** Run the review of the `commit` skill (step 6) against the PR's base. If a commit is over its limit without a reason in its body, or mixes several steps, split it now: the branch is not pushed yet, so this needs no approval. For commits already pushed, list the ones to split and ask the user before rewriting them.
 - Branch has no upstream, or is behind its local commits: run `git push -u origin HEAD` automatically.
 - A PR already exists for the branch (`gh pr view --json number,url,state 2>/dev/null`, open state only): never create a duplicate silently. Ask with `AskUserQuestion` (single select) which of the options below to follow, then apply it. Options are listed in logical order, from least to most structural. Put "(Recommended)" on the one that best fits the context in which the skill was invoked, and say why in its description.
   1. **Update the existing PR**: commit pending changes (through the `commit` skill, which may propose folding them into the PR's existing commits), `git push`, then refresh title/body (step 2) and metadata with `gh pr edit` (steps 3-7 as edit). No new branch.
@@ -42,6 +43,7 @@ Conflicts at any step (branch behind its base, rebase stopping, PR `DIRTY`): inv
 - Body: read `.github/pull_request_template.md` and fill every section from the real diff and commits (`git diff origin/main...HEAD`, `git log origin/main..HEAD`). Never leave template placeholders or comments in the final body. Keep the section headings.
   - Summary: what and why.
   - Changes: notable changes, one bullet each.
+  - With more than three commits, say that the PR reads commit by commit, and name the commits that deserve the most attention.
   - Test plan: what was actually run or checked. Do not claim tests that were not run.
   - Related issues: filled in step 5.
 - Draft or ready: the default is **draft**. Ask with `AskUserQuestion` (single select) whether to open it as a draft or as a normal PR. Options: "Draft (Recommended)" (description: "Open as a draft, mark ready for review later with `gh pr ready`") and "Normal PR" (description: "Open ready for review right away"). Pass `--draft` to `gh pr create` only when the user picks draft. Ask this in the same `AskUserQuestion` call as the reviewer question (step 6) when possible. Skip it when updating an existing PR (option 1 in step 1), where the draft state is left as is.
@@ -139,4 +141,4 @@ gh pr view <n> --json projectItems,milestone
 
 ## 9. Report
 
-Reply with: the PR URL, the title, draft or ready state, assignee, labels, requested reviewers, linked issues, and the outcome of the project/milestone check. Mention anything left as `TODO`.
+Reply with: the PR URL, the title, the number of commits and the size of the largest, draft or ready state, assignee, labels, requested reviewers, linked issues, and the outcome of the project/milestone check. Mention anything left as `TODO`.

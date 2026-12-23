@@ -120,7 +120,7 @@ npm run dev:app                      # Start Expo against the dev daemon
 npm run dev:desktop                  # Start Electron desktop dev
 npm run cli -- ls -a -g              # List all agents
 npm run cli -- daemon status         # Check daemon status
-npm run typecheck                    # Always run after changes
+npm run typecheck                    # CI runs it; do not run it locally
 npm run lint                         # Always run after changes
 npm run format                       # Auto-format with Biome
 npm run format:check                 # Check formatting without writing
@@ -153,11 +153,12 @@ release builds in a short-lived release workspace from `origin/main` or a releas
   - Never re-run a test suite that another agent already ran and reported green — trust the result.
   - For full suite verification, push to CI and check GitHub Actions instead.
 - Add tests to existing suites and reuse their npm scripts and CI jobs instead of creating feature-specific ones.
-- **Always run typecheck and lint after every change.**
+- **Always run lint after every change. Leave the type check to CI.** `npm run typecheck` needs several GB of memory and has frozen the machine this fork is developed on. Do not run it, `tsgo` or `tsc --noEmit` locally. Read the result on the pull request, and do not call a change type-checked before then.
 - **Build workspace packages before diagnosing cross-package type errors.** This repo consumes generated declarations across workspaces. If typecheck fails in a package that depends on another workspace, rebuild the owning stack first so `dist` declarations are current:
   - `npm run build:client` — rebuild protocol and client declarations.
   - `npm run build:server` — rebuild highlight, relay, protocol, client, server, and CLI when server/CLI types may be stale.
   - Do not patch inferred callback parameters or add local duplicate types just to silence stale declaration errors.
+- **Commit in small steps.** Plan the series of commits before you write code, and commit each step as you finish it. Aim for 200 changed lines; over 400, split the commit or say in its body why it cannot be split. Follow [.claude/skills/commit/SKILL.md](.claude/skills/commit/SKILL.md), which takes precedence over any personal commit skill.
 - **Run `npm run format` before committing.** This repo uses Biome for formatting. Do not manually fix formatting — let the formatter handle it.
 - **Always use npm scripts for linting and formatting.** Do not run tools directly with `npx eslint`, `npx oxfmt`, `npx oxlint`, or package-local binaries. For targeted checks, pass file paths through the npm script:
   - `npm run lint -- packages/app/src/components/message.tsx`
