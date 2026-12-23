@@ -1,3 +1,5 @@
+import { createTicketStore, createTickets, ticketsSchema } from "./tickets/index.js";
+import { createTicketRunner } from "./tickets/daemon-runner.js";
 import { createAgentLibrary } from "./agent-library/index.js";
 import { createRealpathAwarePathMatcher } from "../utils/path.js";
 import { unarchiveWorkspaceAgents } from "./workspace-archive-service.js";
@@ -685,6 +687,7 @@ export async function createPaseoDaemon(
         agentSubscriptionsSchema,
         mcpServerSchema,
         accessSchema,
+        ticketsSchema,
       ],
       logger: rootLogger.child({ module: "database" }),
     });
@@ -1816,6 +1819,37 @@ async function assemblePaseoDaemon({
     },
   });
 
+  const tickets = createTickets({
+    store: createTicketStore(database),
+    logger: logger.child({ module: "tickets" }),
+    runner: createTicketRunner({
+      agentManager,
+      agentStorage,
+      projectRegistry,
+      getProfiles: () => daemonConfigStore.get().agentProfiles ?? [],
+      createAgent,
+      archiveAgent: async (agentId) => {
+        await archiveAgentCommand({ agentManager, agentStorage, logger }, agentId);
+      },
+      createWorktree: createPaseoWorktreeForTools,
+      createDirectoryWorkspace: async (input) => {
+        const workspace = await workspaceProvisioning.createWorkspaceForDirectory(
+          input.cwd,
+          input.title,
+          input.projectId,
+        );
+        await emitWorkspaceUpdatesExternal([workspace.workspaceId]);
+        return workspace;
+      },
+      messages: () => {
+        if (!wsServer) throw new Error("Daemon is not accepting agent messages");
+        return wsServer.agentMessages;
+      },
+      waitForResume: (agentId) =>
+        restartRecovery.waitForResume(agentId, new AbortController().signal),
+    }),
+  });
+
   agentManager.setArchivedQueueBoundary({
     pendingIds: (agentId) => wsServer?.agentMessages.pendingMessageIds(agentId) ?? [],
     pendingSources: (agentId) => wsServer?.agentMessages.pendingMessageSources(agentId) ?? [],
@@ -1990,6 +2024,7 @@ async function assemblePaseoDaemon({
     terminalManager,
     getDaemonTcpPort: () => (boundListenTarget?.type === "tcp" ? boundListenTarget.port : null),
     scheduleService,
+    tickets,
     providerSnapshotManager,
     daemonConfigStore,
     resolveTargetUsageReports: async (targets) => {
@@ -2499,6 +2534,8 @@ async function assemblePaseoDaemon({
             // Restore PR watches before subscriptions evaluate whether targets have settled.
             await changeRequestWatches.start();
             await agentSubscriptions.start();
+            // Waiting tickets start agents, so they need message delivery and restart recovery.
+            await tickets.start();
             await mcpServer.start().catch((error) => {
               logger.error({ err: error }, "MCP Server failed to start");
             });
@@ -2599,6 +2636,8 @@ async function assemblePaseoDaemon({
       const keepTerminals = options?.keepTerminals === true;
       let terminalShutdownError: unknown = null;
       agentMcpTokens.clear();
+      // Closing agents must not look like agents that stopped working on their ticket.
+      tickets.close();
       // Stop tracking plugin provider registrations before anything tears plugins
       // down, so plugin shutdown cannot withdraw a provider from under an agent
       // that is still open. Plugins themselves are stopped once every session

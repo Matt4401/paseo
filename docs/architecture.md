@@ -100,6 +100,7 @@ workspace for a directory clears it. The store lives in memory and resets on dae
 | `server/agent/mcp-server.ts`    | Thin MCP adapter that registers the Paseo tool catalog with the MCP SDK                                   |
 | `server/mcp-server/`            | MCP Server for outside clients: `/mcp`, ephemeral tunnel isolation, tokens ([docs](mcp-server.md))        |
 | `server/agent/providers/`       | Provider adapters (see "Agent providers" below)                                                           |
+| `server/tickets/`               | Tickets given to agent profiles ([docs](tickets.md))                                                      |
 | `server/agent-library/`         | Skills, MCP servers and environment that agent profiles give agents ([docs](data-model.md#agent-library)) |
 | `server/orchestration-skills/`  | Bundled catalog, host selection, convergence, and skill-directory transactions                            |
 | `server/relay-transport.ts`     | Outbound relay connection with E2E encryption                                                             |

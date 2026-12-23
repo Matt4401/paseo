@@ -74,7 +74,10 @@ import {
   type ArchiveDependencies,
 } from "../../workspace-archive-service.js";
 import { createWorkspaceArchive, type WorkspaceArchive } from "../../workspace-archive/index.js";
-import { createAgentCommand, formatProviderModel } from "../create-agent/create.js";
+import { createAgentCommand } from "../create-agent/create.js";
+import { profileLaunchInput } from "../create-agent/profile.js";
+import { registerTicketTools } from "../../tickets/tools.js";
+import type { Tickets } from "../../tickets/index.js";
 import { inheritWorkspaceBackground } from "../create-agent/intent.js";
 import type { VoiceCallerContext, VoiceSpeakHandler } from "../../voice-types.js";
 import type { FirstAgentContext } from "../../messages.js";
@@ -175,6 +178,7 @@ export interface PaseoToolHostDependencies {
   terminalManager?: TerminalManager | null;
   getDaemonTcpPort?: () => number | null;
   scheduleService?: ScheduleService | null;
+  tickets?: Tickets;
   providerSnapshotManager: ProviderSnapshotManager;
   daemonConfigStore?: Pick<DaemonConfigStore, "get">;
   github?: ForgeService;
@@ -1687,6 +1691,20 @@ function createToolCatalog(
     });
   }
 
+  if (options.tickets) {
+    registerTicketTools({
+      registerTool,
+      tickets: options.tickets,
+      callerAgentId,
+      resolveCallerProjectId: async () => {
+        const workspaceId = resolveCallerAgent()?.workspaceId;
+        if (!workspaceId) return null;
+        return (await options.workspaceRegistry?.get(workspaceId))?.projectId ?? null;
+      },
+      resolveCallerName: () => resolveCallerAgent()?.config.title ?? "Agent",
+    });
+  }
+
   registerTool(
     "list_hosts",
     {
@@ -2283,17 +2301,17 @@ function createToolCatalog(
         `Agent profile '${args.profile}' does not exist. Call list_profiles for the available ids.`,
       );
     }
-    const systemPrompt = settings.systemPrompt?.trim() || profile.systemPrompt?.trim();
+    const launch = profileLaunchInput(profile);
+    const systemPrompt = settings.systemPrompt?.trim();
     return {
-      provider: formatProviderModel(profile.provider, profile.model?.trim()),
+      provider: launch.provider,
       settings: {
         ...settings,
-        modeId: settings.modeId ?? (profile.modeId?.trim() || undefined),
-        thinkingOptionId:
-          settings.thinkingOptionId ?? (profile.thinkingOptionId?.trim() || undefined),
-        features: { ...profile.options, ...settings.features },
+        modeId: settings.modeId ?? launch.mode,
+        thinkingOptionId: settings.thinkingOptionId ?? launch.thinking,
+        features: { ...launch.providerOptions, ...settings.features },
       },
-      config: { profileId: profile.id, ...(systemPrompt ? { systemPrompt } : {}) },
+      config: { ...launch.config, ...(systemPrompt ? { systemPrompt } : {}) },
     };
   }
 

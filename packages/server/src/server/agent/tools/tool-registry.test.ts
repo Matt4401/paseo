@@ -1,3 +1,4 @@
+import type { Tickets } from "../../tickets/index.js";
 import { DAEMON_PERMISSIONS } from "@getpaseo/protocol/messages";
 import pino from "pino";
 import { describe, expect, test } from "vitest";
@@ -60,6 +61,7 @@ function createMinimalDeps(
   } as unknown as ChangeRequestWatches;
 
   return {
+    tickets: {} as Tickets,
     agentManager,
     agentStorage,
     providerSnapshotManager,

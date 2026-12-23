@@ -93,6 +93,14 @@ export const BUILTIN_TOOL_METADATA = {
   capture_terminal: { group: "orchestration", scope: "both", permission: "workspace.read" },
   send_terminal_keys: { group: "orchestration", scope: "both", permission: "workspace.write" },
 
+  // Tickets
+  create_ticket: { group: "orchestration", scope: "both", permission: "workspace.write" },
+  list_tickets: { group: "orchestration", scope: "both", permission: "workspace.read" },
+  get_ticket: { group: "orchestration", scope: "both", permission: "workspace.read" },
+  update_ticket: { group: "orchestration", scope: "both", permission: "workspace.write" },
+  comment_ticket: { group: "orchestration", scope: "both", permission: "workspace.write" },
+  set_ticket_limit: { group: "orchestration", scope: "both", permission: "workspace.write" },
+
   // Schedules & agent-scoped heartbeats
   create_schedule: { group: "schedules", scope: "both", permission: "automation.manage" },
   create_heartbeat: { group: "schedules", scope: "agent", permission: "automation.manage" },

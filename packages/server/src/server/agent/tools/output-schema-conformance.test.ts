@@ -1,3 +1,5 @@
+import type { Ticket, TicketComment } from "@getpaseo/protocol/tickets";
+import type { Tickets } from "../../tickets/index.js";
 import {
   Client as McpClientV2,
   InMemoryTransport as InMemoryTransportV2,
@@ -303,6 +305,48 @@ function createBrowserToolsBrokerFixture(
     broker.registerClient(createHostClient("host-2", "Linux Desktop"));
   }
   return broker;
+}
+
+function createConformanceTickets(): Tickets {
+  const ticket: Ticket = {
+    id: 1,
+    projectId: "project-1",
+    title: "Fix login",
+    description: "It fails",
+    status: "blocked",
+    priority: "normal",
+    labels: ["bug"],
+    profileId: "dev",
+    agentId: null,
+    workspaceId: null,
+    branch: null,
+    createdAt: NOW_ISO,
+    updatedAt: NOW_ISO,
+  };
+  const comments: TicketComment[] = [
+    { id: 1, ticketId: 1, author: { kind: "system" }, body: "Failed", createdAt: NOW_ISO },
+    {
+      id: 2,
+      ticketId: 1,
+      author: { kind: "agent", agentId: "agent-1", name: "Dev" },
+      body: "Which one?",
+      createdAt: NOW_ISO,
+    },
+  ];
+  return {
+    start: async () => {},
+    close: () => {},
+    list: () => [ticket],
+    get: () => ({ ticket, comments }),
+    create: async () => ticket,
+    update: async () => ticket,
+    comment: async () => ticket,
+    delete: async () => {},
+    ticketOf: async () => null,
+    activeLimit: () => 3,
+    setActiveLimit: () => {},
+    subscribe: () => () => {},
+  };
 }
 
 function createConformanceDeps(options?: {
@@ -668,6 +712,7 @@ function createConformanceDeps(options?: {
     workspaceScripts,
     terminalManager,
     scheduleService,
+    tickets: createConformanceTickets(),
     projectConfigStore: createTestProjectConfigStore(),
     listActiveWorkspaces: async () => [workspace],
     createWorkspaceArchive: () => workspaceArchive,
@@ -751,6 +796,12 @@ const TOOL_INPUTS: Record<string, Record<string, unknown>> = {
   kill_terminal: { terminalId: "term-1" },
   capture_terminal: { terminalId: "term-1" },
   send_terminal_keys: { terminalId: "term-1", keys: "Enter" },
+  create_ticket: { title: "Fix login", description: "It fails", projectId: "project-1" },
+  list_tickets: { allProjects: true },
+  get_ticket: { ticketId: 1 },
+  update_ticket: { ticketId: 1, priority: "high" },
+  comment_ticket: { ticketId: 1, body: "Try again" },
+  set_ticket_limit: { projectId: "project-1", limit: 2 },
   create_schedule: {
     prompt: "Run check",
     cron: "0 9 * * *",

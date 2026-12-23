@@ -1,6 +1,6 @@
 ---
 title: MCP 工具
-description: 全部 71 个内置 Paseo MCP 工具的作用域、参数、默认值与浏览器错误码的完整参考。
+description: 全部 77 个内置 Paseo MCP 工具的作用域、参数、默认值与浏览器错误码的完整参考。
 nav: MCP 工具
 order: 71
 category: References
@@ -8,9 +8,9 @@ category: References
 
 # MCP 工具
 
-Paseo 全部 71 个内置工具的完整参考，分为两个作用域：
+Paseo 全部 77 个内置工具的完整参考，分为两个作用域：
 
-- **`both`（40 个工具）**：对 Paseo 内部运行的 Agent 以及外部 `/mcp` 客户端均可用（受客户端访问权限预设和 daemon 工具组配置限制）。
+- **`both`（46 个工具）**：对 Paseo 内部运行的 Agent 以及外部 `/mcp` 客户端均可用（受客户端访问权限预设和 daemon 工具组配置限制）。
 - **`agent`（31 个工具）**：仅对 Paseo 内部运行的 Agent 可用（订阅、heartbeat、变更请求监听、语音和浏览器自动化）。
 
 关于配置、Provider 策略、Bearer Token 和 OAuth，请参阅 [MCP 服务器](/docs/mcp)；关于启用浏览器自动化，请参阅 [浏览器](/docs/browser)。
@@ -322,6 +322,94 @@ Paseo 全部 71 个内置工具的完整参考，分为两个作用域：
 | --------- | -------- | ---- | -------------------------------- |
 | `agentId` | `string` | 是   | 完整 Agent UUID 或唯一 ID 前缀。 |
 | `modeId`  | `string` | 是   | 目标 Provider 模式 ID。          |
+
+:::
+
+## 工单 {#tickets}
+
+工单的运行方式见[工单](/docs/tickets)。
+
+:::entry[`create_ticket` — 创建工单 {#create_ticket}]
+**作用域**：`both` · **分组**：`orchestration` · **权限**：`workspace.write`
+
+在项目看板上创建工单。设置 `profile` 时会指派工单，并在独立 worktree 中启动该 Agent。
+
+| 参数          | 类型                                      | 必填 | 说明                                              |
+| ------------- | ----------------------------------------- | ---- | ------------------------------------------------- |
+| `title`       | `string`                                  | 是   | 简短标题。                                        |
+| `description` | `string`                                  | 是   | 给 Agent 的完整指令。                             |
+| `projectId`   | `string`                                  | 否   | 项目 ID。默认为调用方所在项目；顶层作用域中必填。 |
+| `priority`    | `"urgent" \| "high" \| "normal" \| "low"` | 否   | 等待中的工单的启动顺序。默认 `"normal"`。         |
+| `labels`      | `string[]`                                | 否   | 标签。                                            |
+| `profile`     | `string`                                  | 否   | 来自 `list_profiles` 的 Agent 配置方案 ID。       |
+
+:::
+
+:::entry[`list_tickets` — 列出工单 {#list_tickets}]
+**作用域**：`both` · **分组**：`orchestration` · **权限**：`workspace.read`
+
+返回项目的工单，最新的在前。
+
+| 参数          | 类型       | 必填 | 说明                                                                |
+| ------------- | ---------- | ---- | ------------------------------------------------------------------- |
+| `projectId`   | `string`   | 否   | 项目 ID。默认为调用方所在项目；顶层作用域中必填。                   |
+| `allProjects` | `boolean`  | 否   | 列出所有项目的工单。                                                |
+| `status`      | `string[]` | 否   | `backlog`、`queued`、`in_progress`、`blocked`、`review` 或 `done`。 |
+| `label`       | `string`   | 否   | 仅返回带此标签的工单。                                              |
+| `profile`     | `string`   | 否   | 仅返回指派给此 Agent 配置方案 ID 的工单。                           |
+
+:::
+
+:::entry[`get_ticket` — 读取工单及评论 {#get_ticket}]
+**作用域**：`both` · **分组**：`orchestration` · **权限**：`workspace.read`
+
+返回工单及其评论，最早的在前。
+
+| 参数       | 类型      | 必填 | 说明       |
+| ---------- | --------- | ---- | ---------- |
+| `ticketId` | `integer` | 是   | 工单编号。 |
+
+:::
+
+:::entry[`update_ticket` — 修改、指派或关闭工单 {#update_ticket}]
+**作用域**：`both` · **分组**：`orchestration` · **权限**：`workspace.write`
+
+修改工单。正在处理工单的 Agent 不能调用。
+
+| 参数          | 类型                              | 必填 | 说明                                                |
+| ------------- | --------------------------------- | ---- | --------------------------------------------------- |
+| `ticketId`    | `integer`                         | 是   | 工单编号。                                          |
+| `title`       | `string`                          | 否   | 新标题。                                            |
+| `description` | `string`                          | 否   | 新指令。                                            |
+| `priority`    | `string`                          | 否   | 新优先级。                                          |
+| `labels`      | `string[]`                        | 否   | 替换全部标签。                                      |
+| `profile`     | `string \| null`                  | 否   | 指派工单并开始工作；`null` 会停止工作并移回待办。   |
+| `status`      | `"backlog" \| "queued" \| "done"` | 否   | `queued` 启动已指派的 Agent。其他状态随其工作变化。 |
+
+:::
+
+:::entry[`comment_ticket` — 评论工单 {#comment_ticket}]
+**作用域**：`both` · **分组**：`orchestration` · **权限**：`workspace.write`
+
+添加评论。对已指派的工单，评论会交给其 Agent 并让它继续工作。
+
+| 参数       | 类型                    | 必填 | 说明                                                |
+| ---------- | ----------------------- | ---- | --------------------------------------------------- |
+| `ticketId` | `integer`               | 是   | 工单编号。                                          |
+| `body`     | `string`                | 是   | 评论内容。                                          |
+| `outcome`  | `"review" \| "blocked"` | 否   | 供处理该工单的 Agent 使用：工作已完成，或需要答复。 |
+
+:::
+
+:::entry[`set_ticket_limit` — 设置同时运行的工单数 {#set_ticket_limit}]
+**作用域**：`both` · **分组**：`orchestration` · **权限**：`workspace.write`
+
+设置项目中可同时进行的工单数。没有 git 的项目始终一次运行一个。
+
+| 参数        | 类型      | 必填 | 说明                                              |
+| ----------- | --------- | ---- | ------------------------------------------------- |
+| `limit`     | `integer` | 是   | 1 到 20。项目初始为 3。                           |
+| `projectId` | `string`  | 否   | 项目 ID。默认为调用方所在项目；顶层作用域中必填。 |
 
 :::
 

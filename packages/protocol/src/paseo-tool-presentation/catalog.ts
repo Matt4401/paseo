@@ -441,6 +441,30 @@ export const PASEO_TOOL_CATALOG = {
     detail: { inputOrder: ["provider", "cwd", "settings"] },
   },
 
+  // Tickets
+  create_ticket: {
+    label: "Create ticket",
+    completedLabel: "Created ticket",
+    context: field("title"),
+    detail: { inputOrder: ["title", "description", "profile", "priority", "labels", "projectId"] },
+  },
+  list_tickets: { label: "List tickets", completedLabel: "Listed tickets" },
+  get_ticket: { label: "Read ticket", completedLabel: "Read ticket" },
+  update_ticket: {
+    label: "Update ticket",
+    completedLabel: "Updated ticket",
+    detail: {
+      inputOrder: ["ticketId", "status", "profile", "title", "description", "priority", "labels"],
+    },
+  },
+  comment_ticket: {
+    label: "Comment on ticket",
+    completedLabel: "Commented on ticket",
+    context: field("body"),
+    detail: { inputOrder: ["ticketId", "outcome", "body"] },
+  },
+  set_ticket_limit: { label: "Set ticket limit", completedLabel: "Set ticket limit" },
+
   // Browser
   browser_list_hosts: browser("List browser hosts", "Listed browser hosts"),
   browser_list_tabs: browser("List browser tabs", "Listed browser tabs"),
