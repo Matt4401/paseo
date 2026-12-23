@@ -77,6 +77,9 @@ import {
   type ProviderRefreshTimers,
 } from "./provider-refresh-schedule.js";
 
+/** Providers whose session capabilities include `supportsSkillSelection`. */
+const SKILL_SELECTION_PROVIDERS: ReadonlySet<string> = new Set(["claude", "codex"]);
+
 type TargetUsageScope = Extract<UsageScope, { kind: "session" }>;
 interface TargetUsageScopeCacheEntry {
   at: number;
@@ -1501,6 +1504,9 @@ export class ProviderSnapshotManager {
           authentication: definition.authentication,
           defaultModeId: definition.defaultModeId ?? null,
           ...(definition.supportsLaunchWrap ? { launchWrap: true } : {}),
+          ...(SKILL_SELECTION_PROVIDERS.has(definition.derivedFromProviderId ?? definition.id)
+            ? { skillSelection: true }
+            : {}),
         }),
       });
     }

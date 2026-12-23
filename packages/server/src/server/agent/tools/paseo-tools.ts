@@ -74,7 +74,7 @@ import {
   type ArchiveDependencies,
 } from "../../workspace-archive-service.js";
 import { createWorkspaceArchive, type WorkspaceArchive } from "../../workspace-archive/index.js";
-import { createAgentCommand } from "../create-agent/create.js";
+import { createAgentCommand, formatProviderModel } from "../create-agent/create.js";
 import { inheritWorkspaceBackground } from "../create-agent/intent.js";
 import type { VoiceCallerContext, VoiceSpeakHandler } from "../../voice-types.js";
 import type { FirstAgentContext } from "../../messages.js";
@@ -1479,9 +1479,16 @@ function createToolCatalog(
       .min(1, "Title is required")
       .max(60, "Title must be 60 characters or fewer")
       .describe("Short descriptive title (<= 60 chars) summarizing the agent's focus."),
-    provider: ProviderModelInputSchema.describe(
-      "Provider and model in the <provider>/<model> format.",
+    provider: ProviderModelInputSchema.optional().describe(
+      "Provider and model in the <provider>/<model> format. Required unless `profile` is set.",
     ),
+    profile: z
+      .string()
+      .min(1)
+      .optional()
+      .describe(
+        "Agent profile id from list_profiles. The agent gets the profile's provider, model, settings, instructions, skills, MCP servers and environment. Replaces `provider`; `settings` still overrides single values.",
+      ),
     labels: z.record(z.string(), z.string()).optional().describe("Labels to set on the agent"),
     settings: CreateAgentSettingsInputSchema.optional().describe(
       "Initial runtime settings for the new agent.",
@@ -2152,7 +2159,7 @@ function createToolCatalog(
     {
       title: "Create agent",
       description:
-        "Create an agent. Agent-scoped creation defaults to your workspace, attaches it as your subagent, and creates a durable subscription so you hear when it settles (idle with no active work or PR watches), errors, needs input, or closes while active. Pass detached=true to create an independent agent with no parent link or archive cascade (defaults subscribe to false). Top-level creation without workspaceId creates a new local workspace. Requires a <provider>/<model> pair and an initial prompt. For a different provider, set settings.modeId from inspect_provider; omission is accepted for targets with no modes and for unattended execution supported by the target. Do not guess; call list_providers and list_models first if uncertain.",
+        "Create an agent. Agent-scoped creation defaults to your workspace, attaches it as your subagent, and creates a durable subscription so you hear when it settles (idle with no active work or PR watches), errors, needs input, or closes while active. Pass detached=true to create an independent agent with no parent link or archive cascade (defaults subscribe to false). Top-level creation without workspaceId creates a new local workspace. Requires an initial prompt and either a <provider>/<model> pair or a `profile` id from list_profiles. For a different provider, set settings.modeId from inspect_provider; omission is accepted for targets with no modes and for unattended execution supported by the target. Do not guess; call list_providers and list_models first if uncertain.",
       inputSchema: createAgentInputSchema,
       outputSchema: {
         agentId: z.string(),
@@ -2170,12 +2177,11 @@ function createToolCatalog(
     async (args: unknown) => {
       const resolvedArgs = await resolveCreateAgentToolArgs(args);
       const { parsedArgs } = resolvedArgs;
-      const settings = parsedArgs.settings ?? {};
+      const target = resolveCreateAgentTarget(parsedArgs);
+      const { settings } = target;
       const detached = resolvedArgs.detached;
       const subscribe =
         resolvedArgs.kind === "agent-scoped" ? (parsedArgs.subscribe ?? !detached) : false;
-      const selectedProvider = resolveRequiredProviderModel(parsedArgs.provider).provider;
-      const createConfig = resolveCreateAgentConfig(selectedProvider, settings.systemPrompt);
       callerPolicy.assertMutableLabels(parsedArgs.labels);
       const { snapshot } = await createAgentCommand(
         {
@@ -2194,10 +2200,10 @@ function createToolCatalog(
         },
         {
           kind: "mcp",
-          provider: parsedArgs.provider,
+          provider: target.provider,
           title: parsedArgs.title,
           initialPrompt: parsedArgs.initialPrompt,
-          config: createConfig,
+          config: target.config,
           cwd: resolvedArgs.cwd,
           workspaceId: resolvedArgs.workspaceId,
           thinking: settings.thinkingOptionId,
@@ -2241,6 +2247,55 @@ function createToolCatalog(
       return response;
     },
   );
+
+  interface CreateAgentTarget {
+    /** `<provider>/<model>`, or the provider alone when a profile leaves the model to it. */
+    provider: string;
+    settings: z.infer<typeof CreateAgentSettingsInputSchema>;
+    config: Partial<AgentSessionConfig> | undefined;
+  }
+
+  function resolveCreateAgentTarget(args: {
+    provider?: string;
+    profile?: string;
+    settings?: z.infer<typeof CreateAgentSettingsInputSchema>;
+  }): CreateAgentTarget {
+    const settings = args.settings ?? {};
+    if (args.profile === undefined) {
+      if (args.provider === undefined) {
+        throw new PaseoToolInputError("create_agent needs a provider or a profile");
+      }
+      const { provider } = resolveRequiredProviderModel(args.provider);
+      return {
+        provider: args.provider,
+        settings,
+        config: resolveCreateAgentConfig(provider, settings.systemPrompt),
+      };
+    }
+    if (args.provider !== undefined) {
+      throw new PaseoToolInputError("Pass either provider or profile to create_agent, not both");
+    }
+    const profile = daemonConfigStore
+      ?.get()
+      .agentProfiles?.find((candidate) => candidate.id === args.profile);
+    if (!profile) {
+      throw new PaseoToolInputError(
+        `Agent profile '${args.profile}' does not exist. Call list_profiles for the available ids.`,
+      );
+    }
+    const systemPrompt = settings.systemPrompt?.trim() || profile.systemPrompt?.trim();
+    return {
+      provider: formatProviderModel(profile.provider, profile.model?.trim()),
+      settings: {
+        ...settings,
+        modeId: settings.modeId ?? (profile.modeId?.trim() || undefined),
+        thinkingOptionId:
+          settings.thinkingOptionId ?? (profile.thinkingOptionId?.trim() || undefined),
+        features: { ...profile.options, ...settings.features },
+      },
+      config: { profileId: profile.id, ...(systemPrompt ? { systemPrompt } : {}) },
+    };
+  }
 
   type ResolvedCreateAgentToolArgs =
     | {
@@ -4104,10 +4159,7 @@ function createToolCatalog(
       description:
         "List agent profiles: named provider/model/mode bundles a human configured for specific " +
         "kinds of work. Read each profile's `notes` to pick the one that fits the task you're " +
-        "delegating, then map it into create_agent (there is no `profile` parameter): " +
-        "`provider` and `model` combined as `provider/model` go to `provider`, `modeId` to " +
-        "`settings.modeId`, `thinkingOptionId` to `settings.thinkingOptionId`, `systemPrompt` " +
-        "to `settings.systemPrompt`, and `options` to `settings.features`. " +
+        "delegating, then pass its `id` as `profile` to create_agent. " +
         "Returns an empty list if none are configured. When host usage reporting is enabled, " +
         "usage is keyed by report ID and matching profiles reference it in usageReportIds. " +
         "Factor usage, exhaustion, reset times and staleness into profile choice alongside notes.",

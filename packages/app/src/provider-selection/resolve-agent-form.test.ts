@@ -95,6 +95,7 @@ function makeState(
       model: "",
       thinkingOptionId: "",
       systemPrompt: "",
+      profileId: "",
 
       ...overrides,
     },
@@ -586,6 +587,7 @@ describe("resolveFormState", () => {
         model: true,
         thinkingOptionId: true,
         systemPrompt: false,
+        profileId: false,
       },
       makeState({
         provider: "codex",
@@ -1094,6 +1096,7 @@ describe("resolveAgentForm", () => {
         modeId: "",
         thinkingOptionId: "",
         systemPrompt: "",
+        profileId: "",
         providerDef: TEST_PI_DEFINITION,
         providerModels: [{ provider: "pi", id: "anthropic/sonnet", label: "Sonnet" }],
         providerPrefs: { mode: "full-access" },
@@ -1104,6 +1107,7 @@ describe("resolveAgentForm", () => {
         model: "anthropic/sonnet",
         modeId: "",
         systemPrompt: "",
+        profileId: "",
       });
     });
 
@@ -1115,6 +1119,7 @@ describe("resolveAgentForm", () => {
         modeId: "full-access",
         thinkingOptionId: "",
         systemPrompt: "",
+        profileId: "",
         providerDef: TEST_CODEX_DEFINITION,
         providerModels: CODEX_MODELS,
         providerPrefs: { thinkingByModel: { "gpt-5.3-codex": "low" } },
@@ -1131,6 +1136,7 @@ describe("resolveAgentForm", () => {
         modeId: "auto",
         thinkingOptionId: "xhigh",
         systemPrompt: "Always write tests first.",
+        profileId: "profile-1",
         providerDef: TEST_CODEX_DEFINITION,
         providerModels: CODEX_MODELS,
       });
@@ -1167,6 +1173,7 @@ describe("resolveAgentForm", () => {
         modeId: "auto",
         thinkingOptionId: "low",
         systemPrompt: "",
+        profileId: "",
         providerDef: TEST_CODEX_DEFINITION,
         providerModels: CODEX_MODELS,
       });

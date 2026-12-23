@@ -226,6 +226,22 @@ function foldProfileSystemPrompt(
   return trimmed.length > 0 ? { ...rest, systemPrompt: trimmed } : rest;
 }
 
+// COMPAT(agentProfileLibrary): added in v0.23.0, remove after 2027-06-22.
+// Apps predating the agent library drop `skills` and `mcpServerIds` when they save a profile.
+function foldProfileLibrary(
+  profile: AgentProfile,
+  stored: AgentProfile | undefined,
+  source: "stored" | "client write",
+): AgentProfile {
+  const held = source === "client write" ? stored : undefined;
+  const { skills = held?.skills, mcpServerIds = held?.mcpServerIds, ...rest } = profile;
+  return {
+    ...rest,
+    ...(skills ? { skills } : {}),
+    ...(mcpServerIds?.length ? { mcpServerIds } : {}),
+  };
+}
+
 /**
  * Profiles are held and persisted with `options` only, in the current keys: a profile is old
  * data entering, so it is converted for the adapter its provider runs on, which `config.json`'s
@@ -259,11 +275,12 @@ function foldConfigProfiles<T extends { agentProfiles?: AgentProfile[] }>(input:
       { ...folded, thinkingOptionId: profile.thinkingOptionId, providerOptions: folded.options },
       resolveAdapter({ provider: profile.provider, extendsOf: (id) => providers?.[id]?.extends }),
     );
-    return foldProfileSystemPrompt(
+    const withPrompt = foldProfileSystemPrompt(
       { ...(converted as AgentProfile), options: providerOptions },
       stored,
       source,
     );
+    return foldProfileLibrary(withPrompt, stored, source);
   };
   return {
     ...config,

@@ -28,6 +28,15 @@ export const AgentProfileSchema = z
     systemPrompt: z.string().optional(),
     /** Free text, surfaced to orchestrating agents by the `list_profiles` MCP tool. */
     notes: z.string().optional(),
+    /**
+     * Library skills an agent created from the profile may use, beside its repository's own.
+     * Absent leaves the provider's skills unrestricted; an empty list allows none. In a write,
+     * absent keeps the stored choice, because older apps drop fields they do not know, and null
+     * clears it.
+     */
+    skills: z.array(z.string()).nullable().optional(),
+    /** Library MCP servers an agent created from the profile launches with. Absent in a write keeps them. */
+    mcpServerIds: z.array(z.string()).optional(),
   })
   .passthrough();
 

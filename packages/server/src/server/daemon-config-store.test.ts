@@ -368,6 +368,31 @@ describe("DaemonConfigStore", () => {
     );
   });
 
+  test("keeps a profile's library choices when an older app rewrites it, and clears them on request", async () => {
+    const paseoHome = mkdtempSync(path.join(tmpdir(), "paseo-daemon-config-store-"));
+    tempDirs.push(paseoHome);
+    const store = new DaemonConfigStore(paseoHome, {
+      relay: { enabled: false },
+      mcp: { injectIntoAgents: false },
+      browserTools: { enabled: false },
+      providers: {},
+      metadataGeneration: { providers: [] },
+      autoArchiveAfterMerge: false,
+      enableTerminalAgentHooks: false,
+      appendSystemPrompt: "",
+    });
+    const profile = { id: "p", name: "P", provider: "claude" };
+    const stored = () => loadPersistedConfig(paseoHome).daemon?.agentProfiles?.[0];
+
+    await store.patch({ agentProfiles: [{ ...profile, skills: [], mcpServerIds: ["server-1"] }] });
+    await store.patch({ agentProfiles: [{ ...profile, name: "Renamed" }] });
+    expect(stored()).toMatchObject({ name: "Renamed", skills: [], mcpServerIds: ["server-1"] });
+
+    await store.patch({ agentProfiles: [{ ...profile, skills: null, mcpServerIds: [] }] });
+    expect(stored()).not.toHaveProperty("skills");
+    expect(stored()).not.toHaveProperty("mcpServerIds");
+  });
+
   test("a profile written with featureValues is stored as options, and the config API answers with both", async () => {
     const paseoHome = mkdtempSync(path.join(tmpdir(), "paseo-daemon-config-store-"));
     tempDirs.push(paseoHome);

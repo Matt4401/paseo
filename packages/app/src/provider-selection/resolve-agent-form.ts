@@ -17,6 +17,7 @@ export interface FormInitialValues {
   model?: string | null;
   thinkingOptionId?: string | null;
   systemPrompt?: string | null;
+  profileId?: string | null;
 }
 
 export interface FormState {
@@ -25,6 +26,7 @@ export interface FormState {
   model: string;
   thinkingOptionId: string;
   systemPrompt: string;
+  profileId: string;
 }
 
 export interface UserModifiedFields {
@@ -33,6 +35,7 @@ export interface UserModifiedFields {
   model: boolean;
   thinkingOptionId: boolean;
   systemPrompt: boolean;
+  profileId: boolean;
 }
 
 export type ProviderModelsByProvider = Map<AgentProvider, AgentModelDefinition[] | null>;
@@ -56,6 +59,7 @@ export const INITIAL_USER_MODIFIED: UserModifiedFields = {
   model: false,
   thinkingOptionId: false,
   systemPrompt: false,
+  profileId: false,
 };
 
 export const PENDING_AGENT_FORM_RESOLUTION: AgentFormResolutionState = { status: "pending" };
@@ -107,6 +111,7 @@ export type AgentFormAction =
       modeId: string;
       thinkingOptionId: string;
       systemPrompt: string;
+      profileId: string;
       providerDef: AgentProviderDefinition | undefined;
       providerModels: AgentModelDefinition[] | null;
       providerPrefs?: ProviderPrefs | undefined;
@@ -248,7 +253,8 @@ export function hasFormStateChanged(prev: FormState, next: FormState): boolean {
     prev.modeId !== next.modeId ||
     prev.model !== next.model ||
     prev.thinkingOptionId !== next.thinkingOptionId ||
-    prev.systemPrompt !== next.systemPrompt
+    prev.systemPrompt !== next.systemPrompt ||
+    prev.profileId !== next.profileId
   );
 }
 
@@ -441,6 +447,9 @@ export function resolveFormState(
   result.systemPrompt = userModified.systemPrompt
     ? result.systemPrompt
     : normalizeSelectedModelId(initialValues?.systemPrompt);
+  result.profileId = userModified.profileId
+    ? result.profileId
+    : normalizeSelectedModelId(initialValues?.profileId);
 
   return result;
 }
@@ -597,6 +606,7 @@ function applyProfile(state: AgentFormReducerState, action: ApplyProfileAction) 
       modeId: nextModeId,
       thinkingOptionId: nextThinkingOptionId,
       systemPrompt: action.systemPrompt,
+      profileId: action.profileId,
     },
     userModified: {
       ...state.userModified,
@@ -605,6 +615,7 @@ function applyProfile(state: AgentFormReducerState, action: ApplyProfileAction) 
       modeId: true,
       thinkingOptionId: true,
       systemPrompt: true,
+      profileId: true,
     },
   };
 }
@@ -615,7 +626,8 @@ function sameInitialValues(left: FormInitialValues = {}, right: FormInitialValue
     left.model === right.model &&
     left.modeId === right.modeId &&
     left.thinkingOptionId === right.thinkingOptionId &&
-    left.systemPrompt === right.systemPrompt
+    left.systemPrompt === right.systemPrompt &&
+    left.profileId === right.profileId
   );
 }
 
@@ -686,8 +698,15 @@ export function resolveAgentForm(
           modeId: nextModeId,
           thinkingOptionId: nextThinkingOptionId,
           systemPrompt: "",
+          profileId: "",
         },
-        userModified: { ...state.userModified, provider: true, model: true, systemPrompt: true },
+        userModified: {
+          ...state.userModified,
+          provider: true,
+          model: true,
+          systemPrompt: true,
+          profileId: true,
+        },
       };
     }
 
@@ -720,8 +739,9 @@ export function resolveAgentForm(
           model: nextModelId,
           thinkingOptionId: nextThinkingOptionId,
           systemPrompt: "",
+          profileId: "",
         },
-        userModified: { ...state.userModified, model: true, systemPrompt: true },
+        userModified: { ...state.userModified, model: true, systemPrompt: true, profileId: true },
       };
     }
 
@@ -735,6 +755,7 @@ export function resolveAgentForm(
           modeId: "",
           thinkingOptionId: "",
           systemPrompt: "",
+          profileId: "",
         },
         userModified: {
           ...state.userModified,
@@ -743,6 +764,7 @@ export function resolveAgentForm(
           modeId: true,
           thinkingOptionId: true,
           systemPrompt: true,
+          profileId: true,
         },
       };
 

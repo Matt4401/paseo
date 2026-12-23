@@ -1,3 +1,9 @@
+import {
+  AgentLibrarySnapshotSchema,
+  ImportableSkillSchema,
+  LibraryMcpTransportSchema,
+  SecretUpdatesSchema,
+} from "./agent-library.js";
 import { AgentMessageSchema } from "./agent-message.js";
 import {
   AgentQueueCollection,
@@ -595,6 +601,7 @@ export const ProviderSnapshotEntrySchema = z.object({
   docsUrl: z.string().optional(),
   defaultModeId: z.string().nullable().optional(),
   launchWrap: z.boolean().optional(),
+  skillSelection: z.boolean().optional(),
   shownModels: z.array(z.string()).optional(),
   instanceSettings: ProviderInstanceSettingsSnapshotSchema.optional(),
 });
@@ -715,6 +722,8 @@ const AgentSessionConfigSchema = z.object({
   toolPolicy: ToolPolicySchema.optional(),
   systemPrompt: z.string().optional(),
   mcpServers: z.record(z.string(), McpServerConfigSchema).optional(),
+  /** Agent profile whose skills, MCP servers and environment the new agent launches with. */
+  profileId: z.string().optional(),
 });
 
 const AgentPermissionUpdateSchema = z.record(z.string(), z.unknown());
@@ -2125,6 +2134,57 @@ export const AgentSkillsImportLegacySelectionRequestSchema = z.object({
   type: z.literal("agent.skills.import_legacy_selection.request"),
   requestId: z.string(),
   selection: AgentSkillSelectionSchema,
+});
+
+export const AgentLibraryGetSnapshotRequestSchema = z.object({
+  type: z.literal("agent.library.get_snapshot.request"),
+  requestId: z.string(),
+});
+export const AgentLibraryReadSkillRequestSchema = z.object({
+  type: z.literal("agent.library.read_skill.request"),
+  requestId: z.string(),
+  name: z.string(),
+});
+export const AgentLibraryListImportableSkillsRequestSchema = z.object({
+  type: z.literal("agent.library.list_importable_skills.request"),
+  requestId: z.string(),
+});
+export const AgentLibrarySaveSkillRequestSchema = z.object({
+  type: z.literal("agent.library.save_skill.request"),
+  requestId: z.string(),
+  content: z.string(),
+  /** Refuses a name the library already holds. */
+  create: z.boolean(),
+});
+export const AgentLibraryDeleteSkillRequestSchema = z.object({
+  type: z.literal("agent.library.delete_skill.request"),
+  requestId: z.string(),
+  name: z.string(),
+});
+export const AgentLibraryImportSkillRequestSchema = z.object({
+  type: z.literal("agent.library.import_skill.request"),
+  requestId: z.string(),
+  path: z.string(),
+});
+export const AgentLibrarySaveMcpServerRequestSchema = z.object({
+  type: z.literal("agent.library.save_mcp_server.request"),
+  requestId: z.string(),
+  /** Omitted to add a server. */
+  id: z.string().optional(),
+  name: z.string(),
+  transport: LibraryMcpTransportSchema,
+  values: SecretUpdatesSchema,
+});
+export const AgentLibraryDeleteMcpServerRequestSchema = z.object({
+  type: z.literal("agent.library.delete_mcp_server.request"),
+  requestId: z.string(),
+  id: z.string(),
+});
+export const AgentLibrarySetProfileEnvRequestSchema = z.object({
+  type: z.literal("agent.library.set_profile_env.request"),
+  requestId: z.string(),
+  profileId: z.string(),
+  values: SecretUpdatesSchema,
 });
 
 export const GetDaemonConfigRequestMessageSchema = z.object({
@@ -4364,6 +4424,15 @@ export const SessionInboundMessageSchema = z.discriminatedUnion("type", [
   AgentSkillsUninstallRequestSchema,
   AgentSkillsSaveSelectionRequestSchema,
   AgentSkillsImportLegacySelectionRequestSchema,
+  AgentLibraryGetSnapshotRequestSchema,
+  AgentLibraryReadSkillRequestSchema,
+  AgentLibraryListImportableSkillsRequestSchema,
+  AgentLibrarySaveSkillRequestSchema,
+  AgentLibraryDeleteSkillRequestSchema,
+  AgentLibraryImportSkillRequestSchema,
+  AgentLibrarySaveMcpServerRequestSchema,
+  AgentLibraryDeleteMcpServerRequestSchema,
+  AgentLibrarySetProfileEnvRequestSchema,
   GetDaemonConfigRequestMessageSchema,
   SetDaemonConfigRequestMessageSchema,
   ReadProjectConfigRequestMessageSchema,
@@ -5017,6 +5086,8 @@ export const ServerInfoStatusPayloadSchema = z
         // agentProfiles to one is silently dropped. The client hides the feature
         // rather than letting a save appear to succeed.
         agentProfiles: z.boolean().optional(),
+        // COMPAT(agentLibrary): added in v0.23.0, remove gate after 2027-06-22.
+        agentLibrary: z.boolean().optional(),
         // COMPAT(agentConfigApply): added in v0.3.2, remove gate after 2027-02-11.
         agentConfigApply: z.boolean().optional(),
         // COMPAT(networkTunnel): added in v0.17.6, remove gate after 2027-05-26.
@@ -8817,6 +8888,43 @@ export const AgentSkillsImportLegacySelectionResponseSchema = z.object({
   }),
 });
 
+export const AgentLibraryGetSnapshotResponseSchema = z.object({
+  type: z.literal("agent.library.get_snapshot.response"),
+  payload: z.object({ requestId: z.string(), library: AgentLibrarySnapshotSchema }),
+});
+export const AgentLibraryReadSkillResponseSchema = z.object({
+  type: z.literal("agent.library.read_skill.response"),
+  payload: z.object({ requestId: z.string(), content: z.string() }),
+});
+export const AgentLibraryListImportableSkillsResponseSchema = z.object({
+  type: z.literal("agent.library.list_importable_skills.response"),
+  payload: z.object({ requestId: z.string(), skills: z.array(ImportableSkillSchema) }),
+});
+export const AgentLibrarySaveSkillResponseSchema = z.object({
+  type: z.literal("agent.library.save_skill.response"),
+  payload: z.object({ requestId: z.string(), library: AgentLibrarySnapshotSchema }),
+});
+export const AgentLibraryDeleteSkillResponseSchema = z.object({
+  type: z.literal("agent.library.delete_skill.response"),
+  payload: z.object({ requestId: z.string(), library: AgentLibrarySnapshotSchema }),
+});
+export const AgentLibraryImportSkillResponseSchema = z.object({
+  type: z.literal("agent.library.import_skill.response"),
+  payload: z.object({ requestId: z.string(), library: AgentLibrarySnapshotSchema }),
+});
+export const AgentLibrarySaveMcpServerResponseSchema = z.object({
+  type: z.literal("agent.library.save_mcp_server.response"),
+  payload: z.object({ requestId: z.string(), library: AgentLibrarySnapshotSchema }),
+});
+export const AgentLibraryDeleteMcpServerResponseSchema = z.object({
+  type: z.literal("agent.library.delete_mcp_server.response"),
+  payload: z.object({ requestId: z.string(), library: AgentLibrarySnapshotSchema }),
+});
+export const AgentLibrarySetProfileEnvResponseSchema = z.object({
+  type: z.literal("agent.library.set_profile_env.response"),
+  payload: z.object({ requestId: z.string(), library: AgentLibrarySnapshotSchema }),
+});
+
 export const SessionOutboundMessageSchema = z.discriminatedUnion("type", [
   DaemonClientsListResponseSchema,
   DaemonClientsChangedSchema,
@@ -8904,6 +9012,15 @@ export const SessionOutboundMessageSchema = z.discriminatedUnion("type", [
   AgentSkillsUninstallResponseSchema,
   AgentSkillsSaveSelectionResponseSchema,
   AgentSkillsImportLegacySelectionResponseSchema,
+  AgentLibraryGetSnapshotResponseSchema,
+  AgentLibraryReadSkillResponseSchema,
+  AgentLibraryListImportableSkillsResponseSchema,
+  AgentLibrarySaveSkillResponseSchema,
+  AgentLibraryDeleteSkillResponseSchema,
+  AgentLibraryImportSkillResponseSchema,
+  AgentLibrarySaveMcpServerResponseSchema,
+  AgentLibraryDeleteMcpServerResponseSchema,
+  AgentLibrarySetProfileEnvResponseSchema,
   ActivityLogMessageSchema,
   AssistantChunkMessageSchema,
   AudioOutputMessageSchema,

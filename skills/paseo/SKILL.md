@@ -78,7 +78,7 @@ paseo script stop <name> [--cwd <path> | --workspace <workspace-id>]
 
 ## Agents
 
-**`create_agent`** — required: `title`, `provider` (`<provider>/<model>`), `initialPrompt`. Optional: `workspaceId`, `detached`, `subscribe`, `settings`, `labels`. Returns `{ agentId, workspaceId, detached, subscribed, guidance, … }`.
+**`create_agent`** — required: `title`, `initialPrompt`, and either `provider` (`<provider>/<model>`) or `profile` (an id from `list_profiles`). Optional: `workspaceId`, `detached`, `subscribe`, `settings`, `labels`. Returns `{ agentId, workspaceId, detached, subscribed, guidance, … }`.
 
 Choose a model available in the target workspace. `list_profiles` reads the calling daemon’s profiles. `list_models` uses the calling agent’s working directory, even when you plan to pass a different `workspaceId` to `create_agent`. For workspace-specific models, call `list_models` from an agent in the target workspace.
 
@@ -128,15 +128,9 @@ A steer the agent has not read is lost if its turn stops or is interrupted, alon
 
 **`list_profiles`** — named launch bundles configured by the human. Before choosing how to launch a delegated agent, call this tool and read every profile's `notes`. When usage reporting is enabled, matching profiles reference the top-level `usage` map through `usageReportIds`; consider quota, balances, reset times, and staleness when choosing. Pick a named profile the user requested, or the profile whose notes best match the work.
 
-There is no `profile` parameter on `create_agent`. Materialize the selected profile into the call:
+Pass the selected profile's `id` as `profile` to `create_agent`, and omit `provider`. The daemon applies its provider, model, settings, instructions, skills, MCP servers and environment. Do not copy the fields yourself: skills, MCP servers and environment only reach the agent through `profile`. A value in `settings` overrides the profile's for that agent. Profiles belong to one host, so with a `serverId` the id must exist on that host.
 
-- combine `provider` and `model` as the `provider/model` value for `create_agent.provider`
-- copy `modeId` to `settings.modeId`
-- copy `thinkingOptionId` to `settings.thinkingOptionId`
-- copy `systemPrompt` to `settings.systemPrompt`
-- copy `options` to `settings.features`
-
-Omit absent values. Do not remember a selected profile or infer drift later; a profile is only launch configuration.
+Do not remember a selected profile or infer drift later; a profile is only launch configuration.
 
 If no profile fits, or no profiles are configured, use the provider discovery tools below rather than guessing. Tell the user when you fall back because no configured profile fits.
 

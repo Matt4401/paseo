@@ -11,6 +11,7 @@ export interface WorkspaceDraftTabSetup {
   thinkingOptionId: string | null;
   providerOptions: Record<string, unknown>;
   systemPrompt?: string | null;
+  profileId?: string | null;
 }
 
 export interface WorkspaceWorkingDiffTabTarget {

@@ -1,3 +1,5 @@
+import type { AgentSkillSet } from "../../agent-library/index.js";
+import { applyCodexSkillSelection, type CodexDisabledSkill } from "./codex/skill-selection.js";
 import { codexUpdateEnv } from "./codex-update-home.js";
 import { readCodexModelPages } from "./codex-model-pages.js";
 import type { ProviderOptions } from "@getpaseo/protocol/agent-types";
@@ -302,6 +304,7 @@ function formatOutOfBandStatusMessage(text: string): string {
 }
 
 const CODEX_APP_SERVER_CAPABILITIES: AgentCapabilityFlags = {
+  supportsSkillSelection: true,
   supportsStreaming: true,
   supportsSessionPersistence: true,
   supportsSessionListing: true,
@@ -361,6 +364,8 @@ interface CodexAppServerProcessPort {
 }
 
 interface CodexAppServerAgentDeps {
+  /** Library skills this session may use beside the repository's own. */
+  skills?: AgentSkillSet;
   appServerProcess?: CodexAppServerProcessPort;
   environment?: Record<string, string>;
   runtimeSettings?: ProviderRuntimeSettings;
@@ -4151,6 +4156,8 @@ export class CodexAppServerAgentSession implements AgentSession {
     settings: Record<string, unknown>;
     name: string;
   } | null = null;
+  /** User skills the agent's profile leaves out, as `skills.config` entries. */
+  private disabledSkills: CodexDisabledSkill[] = [];
   private cachedSkills: Array<{ name: string; description: string; path: string }> | null = null;
   private pendingLiteralFollowUpPrompt: string | null = null;
 
@@ -4330,6 +4337,7 @@ export class CodexAppServerAgentSession implements AgentSession {
       if (!this.readImportedSettings) this.normalizeSpeed();
       await this.loadResolvedConfig();
       await this.loadCollaborationModes();
+      await this.applySkillSelection(client);
       await this.loadSkills();
 
       if (this.currentThreadId) {
@@ -4511,6 +4519,15 @@ export class CodexAppServerAgentSession implements AgentSession {
     this.refreshResolvedCollaborationMode();
   }
 
+  private async applySkillSelection(client: CodexAppServerClientLike): Promise<void> {
+    if (!this.deps.skills) return;
+    this.disabledSkills = await applyCodexSkillSelection({
+      request: (method, params) => client.request(method, params),
+      selection: this.deps.skills,
+      cwd: this.config.cwd,
+    });
+  }
+
   private async loadSkills(): Promise<void> {
     if (!this.client) return;
     try {
@@ -4526,7 +4543,10 @@ export class CodexAppServerAgentSession implements AgentSession {
         const list = Array.isArray(entryRecord?.skills) ? entryRecord.skills : [];
         allSkills.push(...list);
       }
-      this.cachedSkills = enabledCodexSkills(allSkills);
+      const disabledPaths = new Set(this.disabledSkills.map((skill) => skill.path));
+      this.cachedSkills = enabledCodexSkills(allSkills).filter(
+        (skill) => !disabledPaths.has(skill.path),
+      );
     } catch (error) {
       this.logger.trace(
         {
@@ -6790,6 +6810,9 @@ export class CodexAppServerAgentSession implements AgentSession {
     Object.assign(innerConfig, codexConfig);
     if (this.deps.customCodexConfig) {
       Object.assign(innerConfig, this.deps.customCodexConfig);
+    }
+    if (this.disabledSkills.length > 0) {
+      innerConfig["skills.config"] = this.disabledSkills;
     }
     const mcpEntries = Object.entries(this.config.mcpServers ?? {});
     if (mcpEntries.length > 0) {
@@ -9270,6 +9293,7 @@ export class CodexAppServerAgentClient implements AgentClient {
       {
         ...this.sessionDeps(launchContext?.env),
         environment,
+        skills: launchContext?.skills,
       },
       ephemeral,
       goalsEnabled,
@@ -9328,6 +9352,7 @@ export class CodexAppServerAgentClient implements AgentClient {
       {
         ...this.sessionDeps(launchContext?.env),
         environment,
+        skills: launchContext?.skills,
       },
       false,
       goalsEnabled,

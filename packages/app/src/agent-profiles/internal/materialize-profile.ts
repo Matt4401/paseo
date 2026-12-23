@@ -15,6 +15,8 @@ export interface MaterializedAgentProfile {
   options: Record<string, unknown>;
   /** Creation-only; empty when unset. Ignored when applying to a running agent. */
   systemPrompt: string;
+  /** Creation-only: the daemon reads the profile's skills, MCP servers and environment from it. */
+  profileId: string;
 }
 
 function trimmed(value: string | undefined): string {
@@ -29,6 +31,7 @@ export function materializeAgentProfile(profile: AgentProfile): MaterializedAgen
     thinkingOptionId: trimmed(profile.thinkingOptionId),
     options: profile.options ?? {},
     systemPrompt: trimmed(profile.systemPrompt),
+    profileId: profile.id,
   };
 }
 
@@ -48,7 +51,7 @@ export function reconcileMaterializedProfileMode(
 /**
  * The payload for a running agent. Omitted fields are left alone by the daemon,
  * so a profile that names no mode does not reset the agent's mode. Provider and
- * systemPrompt are absent because a running agent cannot change either.
+ * the creation-only fields are absent because a running agent cannot change them.
  */
 export function toAgentConfigApply(profile: MaterializedAgentProfile): AgentConfigApply {
   return {

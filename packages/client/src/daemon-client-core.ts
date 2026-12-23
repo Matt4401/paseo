@@ -1,3 +1,9 @@
+import type {
+  AgentLibrarySnapshot,
+  ImportableSkill,
+  LibraryMcpTransport,
+  SecretUpdates,
+} from "@getpaseo/protocol/agent-library";
 import { appendFileChunk, type FileReadBuffer } from "./file-read-buffer.js";
 import {
   DiffStreamRouter,
@@ -1896,6 +1902,14 @@ function buildFetchAgentsRequest(
       ? { includeBackground: options.includeBackground }
       : {}),
   });
+}
+
+export interface SaveLibraryMcpServerInput {
+  /** Omitted to add a server. */
+  id?: string;
+  name: string;
+  transport: LibraryMcpTransport;
+  values: SecretUpdates;
 }
 
 export class DaemonClientCore {
@@ -8259,6 +8273,107 @@ export class DaemonClientCore {
       },
       responseType: "agent.skills.import_legacy_selection.response",
     });
+  }
+
+  async getAgentLibrary(): Promise<AgentLibrarySnapshot> {
+    this.requireAgentLibrary();
+    const requestId = this.createRequestId();
+    const payload = await this.sendCorrelatedSessionRequest({
+      message: { type: "agent.library.get_snapshot.request", requestId },
+      responseType: "agent.library.get_snapshot.response",
+    });
+    return payload.library;
+  }
+
+  async readLibrarySkill(name: string): Promise<string> {
+    this.requireAgentLibrary();
+    const requestId = this.createRequestId();
+    const payload = await this.sendCorrelatedSessionRequest({
+      message: { type: "agent.library.read_skill.request", requestId, name },
+      responseType: "agent.library.read_skill.response",
+    });
+    return payload.content;
+  }
+
+  async listImportableSkills(): Promise<ImportableSkill[]> {
+    this.requireAgentLibrary();
+    const requestId = this.createRequestId();
+    const payload = await this.sendCorrelatedSessionRequest({
+      message: { type: "agent.library.list_importable_skills.request", requestId },
+      responseType: "agent.library.list_importable_skills.response",
+    });
+    return payload.skills;
+  }
+
+  async saveLibrarySkill(input: {
+    content: string;
+    create: boolean;
+  }): Promise<AgentLibrarySnapshot> {
+    this.requireAgentLibrary();
+    const requestId = this.createRequestId();
+    const payload = await this.sendCorrelatedSessionRequest({
+      message: { type: "agent.library.save_skill.request", requestId, ...input },
+      responseType: "agent.library.save_skill.response",
+    });
+    return payload.library;
+  }
+
+  async deleteLibrarySkill(name: string): Promise<AgentLibrarySnapshot> {
+    this.requireAgentLibrary();
+    const requestId = this.createRequestId();
+    const payload = await this.sendCorrelatedSessionRequest({
+      message: { type: "agent.library.delete_skill.request", requestId, name },
+      responseType: "agent.library.delete_skill.response",
+    });
+    return payload.library;
+  }
+
+  async importLibrarySkill(path: string): Promise<AgentLibrarySnapshot> {
+    this.requireAgentLibrary();
+    const requestId = this.createRequestId();
+    const payload = await this.sendCorrelatedSessionRequest({
+      message: { type: "agent.library.import_skill.request", requestId, path },
+      responseType: "agent.library.import_skill.response",
+    });
+    return payload.library;
+  }
+
+  async saveLibraryMcpServer(input: SaveLibraryMcpServerInput): Promise<AgentLibrarySnapshot> {
+    this.requireAgentLibrary();
+    const requestId = this.createRequestId();
+    const payload = await this.sendCorrelatedSessionRequest({
+      message: { type: "agent.library.save_mcp_server.request", requestId, ...input },
+      responseType: "agent.library.save_mcp_server.response",
+    });
+    return payload.library;
+  }
+
+  async deleteLibraryMcpServer(id: string): Promise<AgentLibrarySnapshot> {
+    this.requireAgentLibrary();
+    const requestId = this.createRequestId();
+    const payload = await this.sendCorrelatedSessionRequest({
+      message: { type: "agent.library.delete_mcp_server.request", requestId, id },
+      responseType: "agent.library.delete_mcp_server.response",
+    });
+    return payload.library;
+  }
+
+  async setAgentProfileEnv(
+    profileId: string,
+    values: SecretUpdates,
+  ): Promise<AgentLibrarySnapshot> {
+    this.requireAgentLibrary();
+    const requestId = this.createRequestId();
+    const payload = await this.sendCorrelatedSessionRequest({
+      message: { type: "agent.library.set_profile_env.request", requestId, profileId, values },
+      responseType: "agent.library.set_profile_env.response",
+    });
+    return payload.library;
+  }
+
+  private requireAgentLibrary(): void {
+    if (this.lastServerInfoMessage?.features?.agentLibrary !== true)
+      throw new Error("Update the host to use the agent library.");
   }
 
   private requireAuthentication(): void {

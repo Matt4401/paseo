@@ -184,7 +184,31 @@ describe("openAgentProfileForm", () => {
       modeId: "read-only",
       options: {},
       systemPrompt: "",
+      skills: null,
+      mcpServerIds: [],
     });
+  });
+
+  it("submits the chosen library skills and servers, and tells no skills from no limit", () => {
+    const model = openWithCatalog({
+      mode: "edit",
+      profile: {
+        id: "p1",
+        name: "UI work",
+        provider: "claude",
+        skills: ["review"],
+        mcpServerIds: ["server-1"],
+      },
+    });
+    expect(model.getState().isDirty).toBe(false);
+
+    model.setSkills([]);
+    model.setMcpServerIds([]);
+    expect(model.getState().isDirty).toBe(true);
+    expect(model.getState().submitValue).toMatchObject({ skills: [], mcpServerIds: [] });
+
+    model.setSkills(null);
+    expect(model.getState().submitValue?.skills).toBeNull();
   });
 
   it("seeds, tracks dirty state, preserves across provider switches, and submits systemPrompt", () => {

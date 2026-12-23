@@ -1070,59 +1070,6 @@ describe("bundled Paseo skill", () => {
     }
   });
 
-  it("materializes the same profile fields that list_profiles advertises", async () => {
-    const server = await createAgentMcpServer({
-      agentManager: new BoundaryAgentManagerFake() as AgentManager,
-      agentStorage: new BoundaryAgentStorageFake() as AgentStorage,
-      providerSnapshotManager:
-        new BoundaryProviderSnapshotManagerFake() as unknown as ProviderSnapshotManager,
-      logger: createTestLogger(),
-    });
-    const client = await connectInMemoryMcpClient(server);
-
-    try {
-      const skill = await readFile(
-        new URL("../../../../../skills/paseo/SKILL.md", import.meta.url),
-        "utf8",
-      );
-      const section = skill.split("Materialize the selected profile into the call:")[1]!;
-      const bullets = section.split(/\r?\n\r?\n/)[1]!;
-      const { tools } = await client.listTools();
-      const tool = tools.find((entry) => entry.name === "list_profiles")!;
-      const expected = [
-        ["provider", "model", "provider/model", "provider"],
-        ["modeId", "settings.modeId"],
-        ["thinkingOptionId", "settings.thinkingOptionId"],
-        ["systemPrompt", "settings.systemPrompt"],
-        ["options", "settings.features"],
-      ];
-      const instructions = tool.description!.split("create_agent")[1]!.split(/\.\s/)[0]!;
-      const mappingFields = (clause: string) =>
-        [...clause.matchAll(/`([^`]+)`/g)]
-          .map((match) => match[1]!.replace(/^create_agent\./, ""))
-          .filter((field) => field !== "profile");
-      for (const clauses of [instructions.split(","), bullets.split(/\r?\n/)]) {
-        const mappings = clauses.map(mappingFields);
-        expect(mappings).toHaveLength(expected.length);
-        expect(mappings).toEqual(expect.arrayContaining(expected));
-      }
-      // Every `settings.X` destination must be a setting create_agent accepts.
-      const createAgent = tools.find((entry) => entry.name === "create_agent")!;
-      const settingsSchema = (
-        createAgent.inputSchema.properties as Record<
-          string,
-          { properties?: Record<string, unknown> }
-        >
-      ).settings;
-      const accepted = Object.keys(settingsSchema?.properties ?? {});
-      const destinations = [...bullets.matchAll(/`settings\.([a-zA-Z]+)`/g)].map((m) => m[1]!);
-      for (const destination of destinations) expect(accepted).toContain(destination);
-    } finally {
-      await client.close();
-      await server.close();
-    }
-  });
-
   it.each([
     [
       "create_agent",
@@ -1778,7 +1725,7 @@ describe("create_agent MCP tool", () => {
           properties: {
             provider: { description: expect.stringContaining("<provider>/<model>") },
           },
-          required: expect.arrayContaining(["provider"]),
+          required: expect.not.arrayContaining(["provider"]),
         },
       });
       expect(createAgent?.description).not.toContain("gpt-5.4");
@@ -2163,18 +2110,9 @@ describe("create_agent MCP tool", () => {
     });
     const tool = registeredTool(server, "create_agent");
 
-    const missingProvider = await tool.inputSchema.safeParseAsync({
-      ...detachedDirectoryWorkspace(existingCwd),
-      settings: { modeId: "default" },
-      title: "Short title",
-      initialPrompt: "test",
-    });
-    expect(missingProvider.success).toBe(false);
-    expect(
-      missingProvider.error.issues.some(
-        (issue: { path: Array<string | number> }) => issue.path[0] === "provider",
-      ),
-    ).toBe(true);
+    await expect(tool.handler({ title: "Short title", initialPrompt: "test" })).rejects.toThrow(
+      "needs a provider or a profile",
+    );
 
     const providerWithoutModel = await tool.inputSchema.safeParseAsync({
       ...detachedDirectoryWorkspace(existingCwd),
@@ -8351,6 +8289,73 @@ describe("agent profile listing MCP tool", () => {
     const response = await tool.handler({});
 
     expect(response.structuredContent).toEqual({ profiles: [] });
+  });
+});
+
+describe("create_agent with an agent profile", () => {
+  const profile: AgentProfile = {
+    id: "reviewer",
+    name: "Reviewer",
+    provider: "codex",
+    model: "gpt-5.4",
+    modeId: "auto",
+    systemPrompt: "Review carefully.",
+    options: { plan_mode: true },
+  };
+
+  async function createTool() {
+    const { agentManager, agentStorage, spies } = createTestDeps();
+    spies.agentManager.createAgent.mockResolvedValue({
+      id: "profile-agent",
+      cwd: process.cwd(),
+      lifecycle: "idle",
+      currentModeId: null,
+      availableModes: [],
+      config: { title: "Review" },
+    } as unknown as ManagedAgent);
+    const server = await createAgentMcpServer({
+      agentManager,
+      agentStorage,
+      providerSnapshotManager: createOpenCodeManager().manager,
+      daemonConfigStore: daemonConfigStoreStub([profile]),
+      ensureWorkspaceForCreate: async () => "workspace-created",
+      logger: createTestLogger(),
+    });
+    return {
+      tool: registeredTool(server, "create_agent"),
+      createAgent: spies.agentManager.createAgent,
+    };
+  }
+
+  it("launches with the profile and lets settings override single values", async () => {
+    const { tool, createAgent } = await createTool();
+
+    await tool.handler({
+      title: "Review",
+      initialPrompt: "Review the diff",
+      profile: "reviewer",
+      settings: { modeId: "full-access" },
+    });
+
+    expect(createAgent.mock.calls[0]?.[0]).toMatchObject({
+      provider: "codex",
+      model: "gpt-5.4",
+      modeId: "full-access",
+      systemPrompt: "Review carefully.",
+      providerOptions: { plan_mode: true },
+      profileId: "reviewer",
+    });
+  });
+
+  it.each([
+    [{ profile: "nobody" }, "Agent profile 'nobody' does not exist"],
+    [{ profile: "reviewer", provider: "codex/gpt-5.4" }, "either provider or profile"],
+  ])("refuses %o", async (target, message) => {
+    const { tool, createAgent } = await createTool();
+    await expect(
+      tool.handler({ title: "Review", initialPrompt: "Review the diff", ...target }),
+    ).rejects.toThrow(message);
+    expect(createAgent).not.toHaveBeenCalled();
   });
 });
 

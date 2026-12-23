@@ -32,6 +32,18 @@ The **System prompt** applies to new agent sessions only. Paseo ignores it when 
 
 Applying an agent profile writes its values and does not bind the session to that profile. Editing a saved agent profile affects future selections only and does not change running agent sessions.
 
+## Give agents their own skills, MCP servers and environment {#agent-library}
+
+With Claude Code and Codex, a profile can limit an agent to skills you choose. MCP servers and environment variables work with every provider that supports them.
+
+1. Open **Settings → Host → Tools & prompts**. Under **Library skills**, create a skill or import one installed on the host. Under **Library MCP servers**, add your servers.
+2. Edit a profile and turn on **Choose skills**, then select skills and MCP servers.
+3. Under **Environment variables**, set names and values. Save a new profile before you add variables.
+
+With **Choose skills** on, the agent sees the selected skills and those in its repository. Your other installed skills are hidden.
+
+Values are stored on the host in files only your user can read. Paseo never shows them again, but the agent can read its own environment. An agent keeps the skills and servers it was created with; changed values apply the next time it starts.
+
 ## Guide delegation with notes {#guide-delegation-with-notes}
 
 The **When to use** field stores the profile's routing notes. Paseo exposes saved agent profiles and their notes through the [`list_profiles`](/docs/reference/mcp#list_profiles) tool so an orchestrating agent can inspect them before launching a subagent.
@@ -50,7 +62,7 @@ After [enabling Paseo tools](/docs/orchestration#get-started), ask an agent to d
 
 > Check my Paseo agent profiles and their notes. Choose one for the settings-page UI change, then use a review profile for an independent review of the diff.
 
-The orchestrator calls [`list_profiles`](/docs/reference/mcp#list_profiles), picks matching settings for each task, and launches the subagents. Notes guide which settings to choose; put the subagent's actual assignment in its task prompt.
+The orchestrator calls [`list_profiles`](/docs/reference/mcp#list_profiles), picks a matching profile for each task, and launches the subagents with it. Notes guide which settings to choose; put the subagent's actual assignment in its task prompt.
 
 The bundled [Paseo skill](/docs/skills#paseo-paseo-reference) instructs agents to check saved profiles and read their notes before delegating. If no profile fits, it directs the agent to inspect configured [providers](/docs/providers) and models and tell you which fallback it used.
 
