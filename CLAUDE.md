@@ -2,6 +2,14 @@
 
 Paseo is a mobile app for monitoring and controlling your local AI coding agents from anywhere. Your dev environment, in your pocket. Connects directly to your actual development environment — your code stays on your machine.
 
+**You are in a fork.** This repository is `Matt4401/paseo`, not the official `getpaseo/paseo`. It adds:
+
+- an **agent library**: skills, MCP servers and environment variables per agent profile;
+- **tickets**: work given to an agent profile, with a kanban board and a page per ticket;
+- **MCP tools** for both, so an agent in a chat can create a specialized agent and give it a ticket.
+
+Read [docs/fork.md](docs/fork.md) before you plan a change, open a pull request, or compare with upstream. It lists every modification and where its code is. Two rules apply at all times: never push, open issues or open pull requests on `getpaseo/paseo`, and pass `-R Matt4401/paseo` to every `gh` command.
+
 **Supported agents:** Claude Code, Codex, GitHub Copilot, OpenCode, Pi, Antigravity, and Muse Code.
 
 ## Repository map
@@ -23,6 +31,7 @@ At the start of non-trivial work, list `docs/` and skim anything relevant to the
 
 | Doc                                                                  | What's in it                                                                                                                    |
 | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| [docs/fork.md](docs/fork.md)                                         | What this fork adds to upstream Paseo, where the code is, its own rules, taking upstream changes                                |
 | [docs/product.md](docs/product.md)                                   | What Paseo is, who it's for, where it's going                                                                                   |
 | [docs/architecture.md](docs/architecture.md)                         | System design, package layering, WebSocket protocol, agent lifecycle, data flow                                                 |
 | [docs/agent-lifecycle.md](docs/agent-lifecycle.md)                   | Agent states, parent/child relationships, archive semantics, tabs vs archive, subagents track                                   |
@@ -124,6 +133,8 @@ When Mo requests an APK, use `npm run build:apk:arm64` for an ARM64 build: write
 See [docs/development.md](docs/development.md) for full setup, build sync requirements, and debugging.
 
 ## Release branches
+
+This section describes upstream releases. The fork does not publish any; see [docs/fork.md](docs/fork.md#working-in-the-fork).
 
 Merge normal PRs into `main`, including while a beta soaks or a release is being finalized. Each
 release builds in a short-lived release workspace from `origin/main` or a release tag; see
