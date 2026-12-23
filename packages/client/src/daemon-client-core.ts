@@ -1,3 +1,4 @@
+import type { Ticket, TicketComment, TicketProject } from "@getpaseo/protocol/tickets";
 import type {
   AgentLibrarySnapshot,
   ImportableSkill,
@@ -1902,6 +1903,23 @@ function buildFetchAgentsRequest(
       ? { includeBackground: options.includeBackground }
       : {}),
   });
+}
+
+type TicketRequest<Type extends SessionInboundMessage["type"]> = Omit<
+  Extract<SessionInboundMessage, { type: Type }>,
+  "type" | "requestId" | "ticketId"
+>;
+export type CreateTicketRequest = TicketRequest<"tickets.create.request">;
+export type UpdateTicketRequest = TicketRequest<"tickets.update.request">;
+
+export interface TicketBoard {
+  projects: TicketProject[];
+  tickets: Ticket[];
+}
+
+export interface TicketThread {
+  ticket: Ticket;
+  comments: TicketComment[];
 }
 
 export interface SaveLibraryMcpServerInput {
@@ -8369,6 +8387,84 @@ export class DaemonClientCore {
       responseType: "agent.library.set_profile_env.response",
     });
     return payload.library;
+  }
+
+  async listTickets(): Promise<TicketBoard> {
+    this.requireTickets();
+    const requestId = this.createRequestId();
+    return this.sendCorrelatedSessionRequest({
+      message: { type: "tickets.list.request", requestId },
+      responseType: "tickets.list.response",
+    });
+  }
+
+  async getTicket(ticketId: number): Promise<TicketThread> {
+    this.requireTickets();
+    const requestId = this.createRequestId();
+    return this.sendCorrelatedSessionRequest({
+      message: { type: "tickets.get.request", requestId, ticketId },
+      responseType: "tickets.get.response",
+    });
+  }
+
+  async createTicket(input: CreateTicketRequest): Promise<Ticket> {
+    this.requireTickets();
+    const requestId = this.createRequestId();
+    const payload = await this.sendCorrelatedSessionRequest({
+      message: { type: "tickets.create.request", requestId, ...input },
+      responseType: "tickets.create.response",
+    });
+    return payload.ticket;
+  }
+
+  async updateTicket(ticketId: number, input: UpdateTicketRequest): Promise<Ticket> {
+    this.requireTickets();
+    const requestId = this.createRequestId();
+    const payload = await this.sendCorrelatedSessionRequest({
+      message: { type: "tickets.update.request", requestId, ticketId, ...input },
+      responseType: "tickets.update.response",
+    });
+    return payload.ticket;
+  }
+
+  async commentTicket(ticketId: number, body: string): Promise<Ticket> {
+    this.requireTickets();
+    const requestId = this.createRequestId();
+    const payload = await this.sendCorrelatedSessionRequest({
+      message: { type: "tickets.comment.request", requestId, ticketId, body },
+      responseType: "tickets.comment.response",
+    });
+    return payload.ticket;
+  }
+
+  async deleteTicket(ticketId: number): Promise<void> {
+    this.requireTickets();
+    const requestId = this.createRequestId();
+    await this.sendCorrelatedSessionRequest({
+      message: { type: "tickets.delete.request", requestId, ticketId },
+      responseType: "tickets.delete.response",
+    });
+  }
+
+  async setTicketLimit(projectId: string, limit: number): Promise<void> {
+    this.requireTickets();
+    const requestId = this.createRequestId();
+    await this.sendCorrelatedSessionRequest({
+      message: { type: "tickets.set_limit.request", requestId, projectId, limit },
+      responseType: "tickets.set_limit.response",
+    });
+  }
+
+  observeTickets(
+    options: { signal?: AbortSignal } = {},
+  ): OwnedSubscription<CorrelatedResponsePayload<"session.events.set_subscription.response">> {
+    this.requireTickets();
+    return this.observeEvents(["tickets.changed"], options);
+  }
+
+  private requireTickets(): void {
+    if (this.lastServerInfoMessage?.features?.tickets !== true)
+      throw new Error("Update the host to use tickets.");
   }
 
   private requireAgentLibrary(): void {

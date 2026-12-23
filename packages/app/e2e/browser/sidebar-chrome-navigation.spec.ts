@@ -115,6 +115,7 @@ const ALL_INLINE_FOOTER_ACTIONS = [
   "sidebar-add-project",
   "sidebar-usage-icon",
   "sidebar-hosts-trigger",
+  "sidebar-tickets",
   "sidebar-schedules",
   "sidebar-archived",
   "sidebar-help",
@@ -747,6 +748,7 @@ test.describe("Sidebar footer on a touch screen", () => {
       await openFooterOverflow(page);
       await expectFooterOverflowActions(page, [
         "Usage",
+        "Tickets",
         "Schedules",
         "Archived",
         "Help and support",
@@ -777,8 +779,8 @@ test.describe("Sidebar footer on a touch screen", () => {
     });
   });
 
-  test("a wide-enough sidebar keeps all seven actions inline", async ({ page }) => {
-    await seedDockedSidebarWidth(page, 326);
+  test("a wide-enough sidebar keeps all eight actions inline", async ({ page }) => {
+    await seedDockedSidebarWidth(page, 370);
     await gotoAppShell(page);
     await expectFooterActionsInline(page, ALL_INLINE_FOOTER_ACTIONS);
   });
@@ -857,7 +859,14 @@ test.describe("Phone More sheet and Hosts picker on narrow viewports", () => {
     await openCompactSidebar(page);
     await openPhoneMoreSheet(page);
     await expect(phoneMoreSheet(page)).toBeVisible();
-    const expectedRows = ["Usage", "Archived", "Schedules", "Add project", "Help and support"];
+    const expectedRows = [
+      "Usage",
+      "Archived",
+      "Tickets",
+      "Schedules",
+      "Add project",
+      "Help and support",
+    ];
     await expectPhoneMoreRows(page, expectedRows);
     for (const label of expectedRows) {
       const row = phoneMoreRow(page, label);

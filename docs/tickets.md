@@ -6,7 +6,8 @@ A ticket is work given to an agent profile. The daemon owns tickets; agents reac
 
 - `packages/server/src/server/tickets/index.ts` decides every status change. Nothing else writes a status.
 - `runner.ts` is the port to the rest of the daemon. `daemon-runner.ts` implements it with agents, worktrees and message delivery; the tests implement it in memory.
-- `tools.ts` registers the MCP tools.
+- `tools.ts` registers the MCP tools, and `session-rpc.ts` answers the app.
+- `packages/app/src/tickets/` is the board. `board-model.ts` holds what a person may do with a card; the daemon still decides.
 
 ## Status rules
 
@@ -18,6 +19,12 @@ A ticket is work given to an agent profile. The daemon owns tickets; agents reac
 ## Who may do what
 
 Agents started for a ticket carry the reserved label `paseo.ticket-id`. The rules for a ticket's agent also apply to agents it creates, through their parent labels. A detached agent has no parent, so the rules do not reach it: they keep agents from starting chains of work by accident and are not a security boundary.
+
+## Board
+
+The app subscribes to `tickets.changed` and reads the board again. The event carries only a ticket number: tickets are few, and a full read cannot drift from the host.
+
+Cards are dragged with a mouse only, because on a touch screen the same gesture scrolls the board. Every move is also in the card's menu. Dropping a card on In progress puts it in the queue, since the limit decides when it starts. Blocked and Review take no cards: only the agent's work leads there.
 
 ## Restart
 

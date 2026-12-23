@@ -1,5 +1,6 @@
 import { mcpServer } from "./mcp-server";
 import { agentLibrary } from "./agent-library";
+import { tickets } from "./tickets";
 import { pluginGallery } from "./plugin-gallery";
 
 export const en = {
@@ -4302,6 +4303,7 @@ export const en = {
   },
   mcpServer: mcpServer.en,
   agentLibrary: agentLibrary.en,
+  tickets: tickets.en,
 } as const;
 
 type WidenStringLeaves<T> = {

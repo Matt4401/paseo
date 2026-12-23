@@ -1102,6 +1102,7 @@ export class VoiceAssistantWebSocketServer {
     private readonly createWorkspaceArchive?: WorkspaceArchiveFactory,
     projectIconStore?: ProjectIconStore,
     private readonly agentLibrary?: SessionOptions["agentLibrary"],
+    private readonly tickets?: SessionOptions["tickets"],
   ) {
     this.logger = logger.child({ module: "websocket-server" });
     this.workspaceFileObserver = wsConfig.workspaceFileObserver;
@@ -2502,6 +2503,7 @@ export class VoiceAssistantWebSocketServer {
       pluginRuntime: this.pluginRuntime,
       orchestrationSkills: this.orchestrationSkills,
       agentLibrary: this.agentLibrary,
+      tickets: this.tickets,
       mcpBaseUrl: this.mcpBaseUrl,
       stt: () => this.speech?.resolveStt() ?? null,
       sttLanguage: this.speech?.resolveSttLanguage() ?? "en",
@@ -3925,6 +3927,8 @@ export class VoiceAssistantWebSocketServer {
         agentProfiles: true,
         // COMPAT(agentLibrary): added in v0.23.0, remove gate after 2027-06-22.
         agentLibrary: this.agentLibrary !== undefined,
+        // COMPAT(tickets): added in v0.23.0, remove gate after 2027-06-22.
+        tickets: this.tickets !== undefined,
         // COMPAT(agentConfigApply): added in v0.3.2, remove gate after 2027-02-11.
         agentConfigApply: true,
         // COMPAT(networkTunnel): added in v0.17.6, remove gate after 2027-05-26.

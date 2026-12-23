@@ -222,6 +222,7 @@ const FOOTER_ICON_TEST_IDS = [
   "sidebar-add-project",
   "sidebar-usage-icon",
   "sidebar-hosts-trigger",
+  "sidebar-tickets",
   "sidebar-schedules",
   "sidebar-archived",
   "sidebar-help",
@@ -230,7 +231,7 @@ const FOOTER_ICON_TEST_IDS = [
 
 /**
  * One line of icons inside the footer row: Add project, Usage (when the Usage item is off),
- * Hosts, Schedules, Archived, Help, and Settings in order.
+ * Hosts, Tickets, Schedules, Archived, Help, and Settings in order.
  */
 export async function expectFooterIconRow(
   page: Page,

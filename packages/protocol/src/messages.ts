@@ -1,4 +1,10 @@
 import {
+  TicketCommentSchema,
+  TicketPrioritySchema,
+  TicketProjectSchema,
+  TicketSchema,
+} from "./tickets.js";
+import {
   AgentLibrarySnapshotSchema,
   ImportableSkillSchema,
   LibraryMcpTransportSchema,
@@ -2187,6 +2193,57 @@ export const AgentLibrarySetProfileEnvRequestSchema = z.object({
   values: SecretUpdatesSchema,
 });
 
+export const TicketsListRequestSchema = z.object({
+  type: z.literal("tickets.list.request"),
+  requestId: z.string(),
+});
+export const TicketsGetRequestSchema = z.object({
+  type: z.literal("tickets.get.request"),
+  requestId: z.string(),
+  ticketId: z.number().int(),
+});
+export const TicketsCreateRequestSchema = z.object({
+  type: z.literal("tickets.create.request"),
+  requestId: z.string(),
+  projectId: z.string(),
+  title: z.string(),
+  description: z.string(),
+  priority: TicketPrioritySchema.optional(),
+  labels: z.array(z.string()).optional(),
+  /** Assigns the ticket, which starts it. */
+  profileId: z.string().optional(),
+});
+export const TicketsUpdateRequestSchema = z.object({
+  type: z.literal("tickets.update.request"),
+  requestId: z.string(),
+  ticketId: z.number().int(),
+  title: z.string().optional(),
+  description: z.string().optional(),
+  priority: TicketPrioritySchema.optional(),
+  labels: z.array(z.string()).optional(),
+  /** A profile assigns the ticket and starts it; null takes it back to the backlog. */
+  profileId: z.string().nullable().optional(),
+  /** The other statuses follow from the agent's work. */
+  status: z.enum(["backlog", "queued", "done"]).optional(),
+});
+export const TicketsCommentRequestSchema = z.object({
+  type: z.literal("tickets.comment.request"),
+  requestId: z.string(),
+  ticketId: z.number().int(),
+  body: z.string(),
+});
+export const TicketsDeleteRequestSchema = z.object({
+  type: z.literal("tickets.delete.request"),
+  requestId: z.string(),
+  ticketId: z.number().int(),
+});
+export const TicketsSetLimitRequestSchema = z.object({
+  type: z.literal("tickets.set_limit.request"),
+  requestId: z.string(),
+  projectId: z.string(),
+  limit: z.number().int(),
+});
+
 export const GetDaemonConfigRequestMessageSchema = z.object({
   type: z.literal("get_daemon_config_request"),
   requestId: z.string(),
@@ -4173,6 +4230,8 @@ export const SessionEventSubscriptionSchema = z.enum([
   "status.plugin_settings_changed",
   // COMPAT(usageReportUpdates): subscribe only when server_info.features.usageReportUpdates.
   "status.usage_report_changed",
+  // COMPAT(tickets): subscribe only when server_info.features.tickets.
+  "tickets.changed",
   "activity_log",
   "hub.execution.agent.update",
   "hub.execution.agent.stream",
@@ -4433,6 +4492,13 @@ export const SessionInboundMessageSchema = z.discriminatedUnion("type", [
   AgentLibrarySaveMcpServerRequestSchema,
   AgentLibraryDeleteMcpServerRequestSchema,
   AgentLibrarySetProfileEnvRequestSchema,
+  TicketsListRequestSchema,
+  TicketsGetRequestSchema,
+  TicketsCreateRequestSchema,
+  TicketsUpdateRequestSchema,
+  TicketsCommentRequestSchema,
+  TicketsDeleteRequestSchema,
+  TicketsSetLimitRequestSchema,
   GetDaemonConfigRequestMessageSchema,
   SetDaemonConfigRequestMessageSchema,
   ReadProjectConfigRequestMessageSchema,
@@ -5088,6 +5154,8 @@ export const ServerInfoStatusPayloadSchema = z
         agentProfiles: z.boolean().optional(),
         // COMPAT(agentLibrary): added in v0.23.0, remove gate after 2027-06-22.
         agentLibrary: z.boolean().optional(),
+        // COMPAT(tickets): added in v0.23.0, remove gate after 2027-06-22.
+        tickets: z.boolean().optional(),
         // COMPAT(agentConfigApply): added in v0.3.2, remove gate after 2027-02-11.
         agentConfigApply: z.boolean().optional(),
         // COMPAT(networkTunnel): added in v0.17.6, remove gate after 2027-05-26.
@@ -8925,6 +8993,52 @@ export const AgentLibrarySetProfileEnvResponseSchema = z.object({
   payload: z.object({ requestId: z.string(), library: AgentLibrarySnapshotSchema }),
 });
 
+export const TicketsListResponseSchema = z.object({
+  type: z.literal("tickets.list.response"),
+  payload: z.object({
+    requestId: z.string(),
+    projects: z.array(TicketProjectSchema),
+    tickets: z.array(TicketSchema),
+  }),
+});
+export const TicketsGetResponseSchema = z.object({
+  type: z.literal("tickets.get.response"),
+  payload: z.object({
+    requestId: z.string(),
+    ticket: TicketSchema,
+    comments: z.array(TicketCommentSchema),
+  }),
+});
+export const TicketsCreateResponseSchema = z.object({
+  type: z.literal("tickets.create.response"),
+  payload: z.object({ requestId: z.string(), ticket: TicketSchema }),
+});
+export const TicketsUpdateResponseSchema = z.object({
+  type: z.literal("tickets.update.response"),
+  payload: z.object({ requestId: z.string(), ticket: TicketSchema }),
+});
+export const TicketsCommentResponseSchema = z.object({
+  type: z.literal("tickets.comment.response"),
+  payload: z.object({ requestId: z.string(), ticket: TicketSchema }),
+});
+export const TicketsDeleteResponseSchema = z.object({
+  type: z.literal("tickets.delete.response"),
+  payload: z.object({ requestId: z.string() }),
+});
+export const TicketsSetLimitResponseSchema = z.object({
+  type: z.literal("tickets.set_limit.response"),
+  payload: z.object({ requestId: z.string() }),
+});
+/** Sent to subscribers of `tickets.changed`. They read what they show again. */
+export const TicketsChangedSchema = z.object({
+  type: z.literal("tickets.changed"),
+  payload: z.object({
+    subscriptionId: z.string().optional(),
+    /** Null when a project's limit changed. */
+    ticketId: z.number().int().nullable(),
+  }),
+});
+
 export const SessionOutboundMessageSchema = z.discriminatedUnion("type", [
   DaemonClientsListResponseSchema,
   DaemonClientsChangedSchema,
@@ -9021,6 +9135,14 @@ export const SessionOutboundMessageSchema = z.discriminatedUnion("type", [
   AgentLibrarySaveMcpServerResponseSchema,
   AgentLibraryDeleteMcpServerResponseSchema,
   AgentLibrarySetProfileEnvResponseSchema,
+  TicketsListResponseSchema,
+  TicketsGetResponseSchema,
+  TicketsCreateResponseSchema,
+  TicketsUpdateResponseSchema,
+  TicketsCommentResponseSchema,
+  TicketsDeleteResponseSchema,
+  TicketsSetLimitResponseSchema,
+  TicketsChangedSchema,
   ActivityLogMessageSchema,
   AssistantChunkMessageSchema,
   AudioOutputMessageSchema,

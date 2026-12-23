@@ -3,6 +3,7 @@ import type { View } from "react-native";
 import { PluginSidebarItem } from "@/plugins/sidebar-items";
 import type { PluginSidebarNavItem } from "@/sidebar-nav";
 import { useTranslation } from "react-i18next";
+import SquareKanban from "lucide-react-native/icons/square-kanban";
 import Archive from "lucide-react-native/icons/archive";
 import ChevronUp from "lucide-react-native/icons/chevron-up";
 import CircleHelp from "lucide-react-native/icons/circle-question-mark";
@@ -36,6 +37,7 @@ const mutedIconMapping = (theme: Theme) => ({ color: theme.colors.foregroundMute
 const ThemedFolderPlus = withUnistyles(FolderPlus);
 const ThemedUsageIcon = withUnistyles(builtinSidebarNavIcon("usage"));
 const ThemedServer = withUnistyles(Server);
+const ThemedTicketsIcon = withUnistyles(SquareKanban);
 const ThemedSchedulesIcon = withUnistyles(builtinSidebarNavIcon("schedules"));
 const ThemedArchive = withUnistyles(Archive);
 const ThemedCircleHelp = withUnistyles(CircleHelp);
@@ -44,6 +46,7 @@ const ThemedPlus = withUnistyles(Plus);
 const addProjectLeading = <ThemedFolderPlus size={ICON_SIZE.sm} uniProps={mutedIconMapping} />;
 const usageLeading = <ThemedUsageIcon size={ICON_SIZE.sm} uniProps={mutedIconMapping} />;
 const hostsLeading = <ThemedServer size={ICON_SIZE.sm} uniProps={mutedIconMapping} />;
+const ticketsLeading = <ThemedTicketsIcon size={ICON_SIZE.sm} uniProps={mutedIconMapping} />;
 const schedulesLeading = <ThemedSchedulesIcon size={ICON_SIZE.sm} uniProps={mutedIconMapping} />;
 const archivedLeading = <ThemedArchive size={ICON_SIZE.sm} uniProps={mutedIconMapping} />;
 const helpLeading = <ThemedCircleHelp size={ICON_SIZE.sm} uniProps={mutedIconMapping} />;
@@ -66,12 +69,14 @@ export interface SidebarFooterOverflowMenuProps {
     archived: string;
     hosts: string;
     schedules: string;
+    tickets: string;
     settings: string;
     usage: string;
   };
   onAddProject: () => void;
   onArchived: () => void;
   onSchedules: () => void;
+  onTickets: () => void;
   onSettings: () => void;
   onAddHost: () => void;
   onManageHosts: () => void;
@@ -90,6 +95,7 @@ export function SidebarFooterOverflowMenu({
   onAddProject,
   onArchived,
   onSchedules,
+  onTickets,
   onSettings,
   onAddHost,
   onManageHosts,
@@ -171,6 +177,17 @@ export function SidebarFooterOverflowMenu({
           >
             {labels.hosts}
           </DropdownMenuSubTrigger>
+        );
+      case "tickets":
+        return (
+          <DropdownMenuItem
+            key={action}
+            testID="sidebar-tickets"
+            leading={ticketsLeading}
+            onSelect={onTickets}
+          >
+            {labels.tickets}
+          </DropdownMenuItem>
         );
       case "schedules":
         return (

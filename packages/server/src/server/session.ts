@@ -1,3 +1,6 @@
+import type { TicketProject } from "@getpaseo/protocol/tickets";
+import type { Tickets } from "./tickets/index.js";
+import { createTicketSession, type TicketSession } from "./tickets/session-rpc.js";
 import type { AgentLibrary } from "./agent-library/index.js";
 import { dispatchAgentLibraryMessage } from "./agent-library/session-rpc.js";
 import { findCheckoutMatchingWorkspace } from "./session/workspace-checkout/index.js";
@@ -757,6 +760,7 @@ export interface SessionOptions {
   };
   orchestrationSkills?: import("./orchestration-skills/index.js").OrchestrationSkills;
   agentLibrary?: AgentLibrary;
+  tickets?: Tickets;
   mcpBaseUrl?: string | null;
   stt: Resolvable<SpeechToTextProvider | null>;
   sttLanguage?: string;
@@ -1055,6 +1059,7 @@ export class Session {
   }
   private readonly orchestrationSkills: SessionOptions["orchestrationSkills"];
   private readonly agentLibrary: SessionOptions["agentLibrary"];
+  private readonly ticketSession: TicketSession | undefined;
   private unsubscribeAgentEvents: (() => void) | null = null;
   private unsubscribeProjectMutations: (() => void) | null = null;
   private unsubscribePluginChanges: (() => void) | null = null;
@@ -1178,6 +1183,7 @@ export class Session {
       pluginRuntime,
       orchestrationSkills,
       agentLibrary,
+      tickets,
       stt,
       sttLanguage,
       tts,
@@ -1266,6 +1272,7 @@ export class Session {
     this.pluginRuntime = pluginRuntime;
     this.orchestrationSkills = orchestrationSkills;
     this.agentLibrary = agentLibrary;
+    this.ticketSession = this.openTicketSession(tickets);
     this.sessionLogger = logger.child({
       module: "session",
       clientId: this.clientId,
@@ -3796,7 +3803,32 @@ export class Session {
   }
 
   private dispatchAgentSetupMessage(msg: SessionInboundMessage): Promise<void> | undefined {
-    return this.dispatchOrchestrationSkillsMessage(msg) ?? this.dispatchAgentLibrary(msg);
+    return (
+      this.dispatchOrchestrationSkillsMessage(msg) ??
+      this.dispatchAgentLibrary(msg) ??
+      this.ticketSession?.dispatch(msg)
+    );
+  }
+
+  private openTicketSession(tickets: SessionOptions["tickets"]): TicketSession | undefined {
+    if (!tickets) return undefined;
+    return createTicketSession({
+      tickets,
+      listProjects: () => this.listTicketProjects(tickets),
+      emit: (message) => this.emit(message),
+    });
+  }
+
+  private async listTicketProjects(tickets: Tickets): Promise<TicketProject[]> {
+    const projects = await this.projectRegistry.list();
+    return projects
+      .filter((project) => !project.archivedAt)
+      .map((project) => ({
+        projectId: project.projectId,
+        name: resolveProjectDisplayName(project),
+        activeLimit: tickets.activeLimit(project.projectId),
+        supportsWorktrees: project.kind === "git",
+      }));
   }
 
   private dispatchAgentLibrary(message: SessionInboundMessage): Promise<void> | undefined {
@@ -12712,6 +12744,7 @@ export class Session {
     this.sessionLogger.trace({}, "agent.session.lifecycle.cleanup");
     this.isCleanedUp = true;
     this.unsubscribeSetupObservation();
+    this.ticketSession?.close();
     await this.delivery.close();
 
     if (this.unsubscribeAgentEvents) {
@@ -12856,6 +12889,7 @@ function sessionEventCategory(message: SessionOutboundMessage): SessionEventSubs
     case "agent.background_work.update":
     case "terminal_attention_required":
     case "plugin.notification":
+    case "tickets.changed":
     case "activity_log":
     case "hub.execution.agent.update":
     case "hub.execution.agent.stream":
@@ -12885,6 +12919,7 @@ function legacyWantsEvent(
     // Old apps parse outbound messages strictly and do not know this type.
     case "agent.background_work.update":
     case "plugin.notification":
+    case "tickets.changed":
     // Older apps poll usage instead; this event only reaches sources that ask for it.
     case "status.usage_report_changed":
       return false;

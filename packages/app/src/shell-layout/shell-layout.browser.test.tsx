@@ -109,6 +109,7 @@ const FOOTER_LABELS = {
   addProject: "Add project",
   hosts: "Hosts",
   schedules: "Schedules",
+  tickets: "Tickets",
   archived: "Archived",
   settings: "Settings",
   searchHosts: "Search hosts",
@@ -147,6 +148,7 @@ function SidebarFooterHarness({
               <SidebarFooter
                 handleOpenProject={NOOP}
                 handleSchedules={NOOP}
+                handleTickets={NOOP}
                 handleArchived={NOOP}
                 handleSettings={NOOP}
                 labels={FOOTER_LABELS}
@@ -174,6 +176,7 @@ function SyncShellHarness({ queryClient }: { queryClient: QueryClient }) {
           <SidebarFooter
             handleOpenProject={NOOP}
             handleSchedules={NOOP}
+            handleTickets={NOOP}
             handleArchived={NOOP}
             handleSettings={NOOP}
             labels={FOOTER_LABELS}
@@ -450,10 +453,10 @@ describe("Phase 2 ShellLayout Frame-1 rendering", () => {
     const host = "exact-fit-host";
     const plugin = "exact-fit-footer";
     const queryClient = new QueryClient();
-    // 241px sidebar = 240px rowWidth, 16px horizontal padding, 0.5px tolerance, 28px controls -> 8 slots:
-    // 6 core actions + 2 plugin footer icons fit inline without an overflow button.
+    // 269px sidebar = 268px rowWidth, 16px horizontal padding, 0.5px tolerance, 28px controls -> 9 slots:
+    // 7 core actions + 2 plugin footer icons fit inline without an overflow button.
     const exactIntent = makeIntent({
-      leadingPreferredWidth: 241,
+      leadingPreferredWidth: 269,
       touchPrimaryPointer: false,
     });
     const bundle = `(function(require) {

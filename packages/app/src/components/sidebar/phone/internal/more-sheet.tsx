@@ -33,7 +33,8 @@ import {
 } from "@/sidebar-nav";
 import { useKeyboardShortcutsStore } from "@/stores/keyboard-shortcuts-store";
 import { useOpenSidebarUsage, useUsageInSidebar } from "@/usage";
-import { buildSchedulesRoute } from "@/utils/host-routes";
+import SquareKanban from "lucide-react-native/icons/square-kanban";
+import { buildSchedulesRoute, buildTicketsRoute } from "@/utils/host-routes";
 
 /** What the More sheet's rows do. The sidebar owns these. */
 export interface PhoneMoreActions {
@@ -48,6 +49,7 @@ export interface PhoneMoreActions {
 
 const ThemedEllipsis = withUnistyles(Ellipsis);
 const archivedLeading = <DensityIcon icon={Archive} size="sm" color="foregroundMuted" />;
+const ticketsLeading = <DensityIcon icon={SquareKanban} size="sm" color="foregroundMuted" />;
 const schedulesLeading = (
   <DensityIcon icon={builtinSidebarNavIcon("schedules")} size="sm" color="foregroundMuted" />
 );
@@ -92,6 +94,10 @@ export function PhoneMoreSheet({
   const openSchedules = useCallback(() => {
     closeSidebar();
     router.push(buildSchedulesRoute());
+  }, [closeSidebar]);
+  const openTickets = useCallback(() => {
+    closeSidebar();
+    router.push(buildTicketsRoute());
   }, [closeSidebar]);
   const beforePluginNavigate = useCallback(() => {
     setOpen(false);
@@ -143,6 +149,9 @@ export function PhoneMoreSheet({
           onSelect={openArchived}
         >
           {t("sidebar.archived.title")}
+        </DropdownMenuItem>
+        <DropdownMenuItem testID="sidebar-tickets" leading={ticketsLeading} onSelect={openTickets}>
+          {t("tickets.title")}
         </DropdownMenuItem>
         <DropdownMenuItem
           testID="sidebar-schedules"

@@ -1,6 +1,7 @@
 import { en, type TranslationResources } from "./en";
 import { mcpServer } from "./mcp-server";
 import { agentLibrary } from "./agent-library";
+import { tickets } from "./tickets";
 import { pluginSettings } from "./plugin-settings";
 
 export const ar: TranslationResources = {
@@ -4198,4 +4199,5 @@ export const ar: TranslationResources = {
   },
   mcpServer: mcpServer.ar,
   agentLibrary: agentLibrary.ar,
+  tickets: tickets.ar,
 };
