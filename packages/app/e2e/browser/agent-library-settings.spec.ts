@@ -72,7 +72,7 @@ test.describe("Host agent library", () => {
     await page.screenshot({ path: testInfo.outputPath("library.png") });
 
     await openHostSection(page, sandbox.daemon.serverId, "agent-profiles");
-    await page.getByText("Reviewer", { exact: true }).first().click();
+    await page.getByTestId(`agent-profile-row-press-${PROFILE.id}`).click();
     await page.getByTestId("agent-profile-limit-skills").getByRole("switch").click();
     await page.getByTestId("agent-profile-library-review").getByRole("switch").click();
     const [server] = (await library.getAgentLibrary()).mcpServers;

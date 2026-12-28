@@ -26,7 +26,7 @@ export interface RegisterTicketToolsOptions {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Tool inputs are validated by the catalog before execution.
     handler: (input: any) => Promise<PaseoToolResult>,
   ) => void;
-  tickets: Tickets;
+  tickets: Tickets | undefined;
   callerAgentId?: string;
   resolveCallerProjectId: () => Promise<string | null>;
   resolveCallerName: () => string;
@@ -59,6 +59,7 @@ async function asToolErrors<T>(run: () => Promise<T>): Promise<T> {
 
 export function registerTicketTools(options: RegisterTicketToolsOptions): void {
   const { registerTool, tickets, callerAgentId } = options;
+  if (!tickets) return;
 
   function actor(): TicketActor {
     if (!callerAgentId) return { kind: "user" };

@@ -47,7 +47,7 @@ Merge `upstream/main` into a branch and open a pull request to `main`. Conflicts
 
 - `packages/protocol/src/messages.ts` and `paseo-tool-presentation/catalog.ts`
 - `packages/server/src/server/bootstrap.ts`, `agent/tools/tool-metadata.ts` and `agent/tools/paseo-tools.ts`
-- `packages/app/src/navigation/root-stack.tsx` and the sidebar footer
+- `packages/app/src/navigation/root-stack.tsx`, `navigation/route-location/` and the sidebar footer, whose tests count its actions
 - `CLAUDE.md` and this page's neighbors in `docs/`
 
-Keep both sides in these files. Then run `npm run build:client`, because stale declarations look like type errors. If upstream ships its own version of a fork feature, stop and ask the user which one to keep.
+Keep both sides in these files. Fork code also breaks without a conflict when upstream removes a module it imports: CI's type check and `npm run lint` find these. Port the code to the replacement instead of restoring the old module. Then run `npm run build:client`, because stale declarations look like type errors. If upstream ships its own version of a fork feature, stop and ask the user which one to keep.

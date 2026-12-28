@@ -6,7 +6,7 @@ import type {
   TicketBoard,
   TicketThread,
 } from "@getpaseo/client/internal/daemon-client";
-import { useFetchQuery } from "@/data/query";
+import { useHostQuery } from "@/data/host-query";
 import { useHostFeatureAvailability } from "@/runtime/host-features";
 import { useHostRuntimeClient, useHostRuntimeIsConnected } from "@/runtime/host-runtime";
 
@@ -23,13 +23,11 @@ export function useTicketBoard(serverId: string) {
   /** Null until the host has said what it supports. */
   const supported = useHostFeatureAvailability(serverId, "tickets");
   const queryKey = useMemo(() => ticketsQueryKey(serverId), [serverId]);
-  const query = useFetchQuery<TicketBoard, Error>({
+  const query = useHostQuery<TicketBoard>({
+    serverId,
     queryKey: [...queryKey, "board"],
-    queryFn: () => {
-      if (!client) throw new Error(t("tickets.disconnected"));
-      return client.listTickets();
-    },
-    enabled: supported === true && client !== null && connected,
+    read: (host) => host.listTickets(),
+    enabled: supported === true,
     dataShape: "value",
     staleTimeMs: 0,
   });
@@ -48,7 +46,7 @@ export function useTicketBoard(serverId: string) {
 
   const mutation = useMutation<unknown, Error, (client: DaemonClient) => Promise<unknown>>({
     mutationFn: async (run) => {
-      if (!client) throw new Error(t("tickets.disconnected"));
+      if (!client || !connected) throw new Error(t("tickets.disconnected"));
       return run(client);
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey }),
@@ -76,15 +74,10 @@ export function useTicketBoard(serverId: string) {
 export type TicketBoardController = ReturnType<typeof useTicketBoard>;
 
 export function useTicketThread(serverId: string, ticketId: number) {
-  const client = useHostRuntimeClient(serverId);
-  const { t } = useTranslation();
-  return useFetchQuery<TicketThread, Error>({
+  return useHostQuery<TicketThread>({
+    serverId,
     queryKey: [...ticketsQueryKey(serverId), "thread", ticketId],
-    queryFn: () => {
-      if (!client) throw new Error(t("tickets.disconnected"));
-      return client.getTicket(ticketId);
-    },
-    enabled: client !== null,
+    read: (host) => host.getTicket(ticketId),
     dataShape: "value",
     staleTimeMs: 0,
   });

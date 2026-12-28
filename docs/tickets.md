@@ -28,7 +28,7 @@ Agents started for a ticket carry the reserved label `paseo.ticket-id`. The rule
 
 The app subscribes to `tickets.changed` and reads the board again. The event carries only a ticket number: tickets are few, and a full read cannot drift from the host.
 
-Cards are dragged with a mouse only, because on a touch screen the same gesture scrolls the board. Every move is also in the card's menu. Dropping an assigned card on In progress puts it in the queue, since the limit decides when it starts. A drop that changes nothing says why in a toast. The MCP tool `update_ticket` sets only Backlog, Queued and Done: an agent must not claim a review or a question on behalf of the ticket's agent.
+In a browser and on desktop, cards are dragged with a mouse, or on a touch screen after a short hold, because a swipe scrolls the board. The native apps have no drag. Every move is also in the card's menu. Dropping an assigned card on In progress puts it in the queue, since the limit decides when it starts. A drop that changes nothing says why in a toast. The MCP tool `update_ticket` sets only Backlog, Queued and Done: an agent must not claim a review or a question on behalf of the ticket's agent.
 
 ## Restart
 

@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import type { AgentLibrarySnapshot } from "@getpaseo/protocol/agent-library";
 import type { DaemonClient } from "@getpaseo/client/internal/daemon-client";
-import { useFetchQuery } from "@/data/query";
+import { useHostQuery } from "@/data/host-query";
 import { useHostFeature } from "@/runtime/host-features";
 import { useHostRuntimeClient, useHostRuntimeIsConnected } from "@/runtime/host-runtime";
 
@@ -17,20 +17,18 @@ export function useAgentLibrary(serverId: string) {
   const connected = useHostRuntimeIsConnected(serverId);
   const supported = useHostFeature(serverId, "agentLibrary");
   const queryKey = useMemo(() => ["host", serverId, "agent-library"] as const, [serverId]);
-  const query = useFetchQuery<AgentLibrarySnapshot, Error>({
+  const query = useHostQuery<AgentLibrarySnapshot>({
+    serverId,
     queryKey,
-    queryFn: () => {
-      if (!client) throw new Error(t("agentLibrary.unavailable"));
-      return client.getAgentLibrary();
-    },
-    enabled: supported && client !== null && connected,
+    read: (host) => host.getAgentLibrary(),
+    enabled: supported,
     retry: false,
     dataShape: "value",
     staleTimeMs: 0,
   });
   const mutation = useMutation<AgentLibrarySnapshot, Error, LibraryChange>({
     mutationFn: async (change) => {
-      if (!client) throw new Error(t("agentLibrary.unavailable"));
+      if (!client || !connected) throw new Error(t("agentLibrary.unavailable"));
       return change(client);
     },
     onSuccess: (library) => queryClient.setQueryData(queryKey, library),

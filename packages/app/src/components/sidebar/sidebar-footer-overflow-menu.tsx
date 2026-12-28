@@ -5,7 +5,7 @@ import type { PluginSidebarNavItem } from "@/sidebar-nav";
 import { useTranslation } from "react-i18next";
 import SquareKanban from "lucide-react-native/icons/square-kanban";
 import Archive from "lucide-react-native/icons/archive";
-import ChevronUp from "lucide-react-native/icons/chevron-up";
+import Blocks from "lucide-react-native/icons/blocks";
 import CircleHelp from "lucide-react-native/icons/circle-question-mark";
 import FolderPlus from "lucide-react-native/icons/folder-plus";
 import Plus from "lucide-react-native/icons/plus";
@@ -31,15 +31,17 @@ import { orderHostsLocalFirst } from "@/types/host-connection";
 import { useOpenSidebarUsage } from "@/usage";
 import { SidebarFooterMenuTrigger } from "./sidebar-footer-menu-trigger";
 import { SidebarHelpMenuItems } from "./sidebar-help-menu";
+import { lucideIcon } from "@/components/ui/icon";
 import { builtinSidebarNavIcon } from "@/sidebar-nav";
 
 const mutedIconMapping = (theme: Theme) => ({ color: theme.colors.foregroundMuted });
 const ThemedFolderPlus = withUnistyles(FolderPlus);
-const ThemedUsageIcon = withUnistyles(builtinSidebarNavIcon("usage"));
+const ThemedUsageIcon = withUnistyles(lucideIcon(builtinSidebarNavIcon("usage")));
 const ThemedServer = withUnistyles(Server);
 const ThemedTicketsIcon = withUnistyles(SquareKanban);
-const ThemedSchedulesIcon = withUnistyles(builtinSidebarNavIcon("schedules"));
+const ThemedSchedulesIcon = withUnistyles(lucideIcon(builtinSidebarNavIcon("schedules")));
 const ThemedArchive = withUnistyles(Archive);
+const ThemedBlocks = withUnistyles(Blocks);
 const ThemedCircleHelp = withUnistyles(CircleHelp);
 const ThemedSettings = withUnistyles(Settings);
 const ThemedPlus = withUnistyles(Plus);
@@ -49,6 +51,7 @@ const hostsLeading = <ThemedServer size={ICON_SIZE.sm} uniProps={mutedIconMappin
 const ticketsLeading = <ThemedTicketsIcon size={ICON_SIZE.sm} uniProps={mutedIconMapping} />;
 const schedulesLeading = <ThemedSchedulesIcon size={ICON_SIZE.sm} uniProps={mutedIconMapping} />;
 const archivedLeading = <ThemedArchive size={ICON_SIZE.sm} uniProps={mutedIconMapping} />;
+const pluginsLeading = <ThemedBlocks size={ICON_SIZE.sm} uniProps={mutedIconMapping} />;
 const helpLeading = <ThemedCircleHelp size={ICON_SIZE.sm} uniProps={mutedIconMapping} />;
 const settingsLeading = <ThemedSettings size={ICON_SIZE.sm} uniProps={mutedIconMapping} />;
 const addHostLeading = <ThemedPlus size={ICON_SIZE.sm} uniProps={mutedIconMapping} />;
@@ -68,6 +71,7 @@ export interface SidebarFooterOverflowMenuProps {
     addProject: string;
     archived: string;
     hosts: string;
+    plugins: string;
     schedules: string;
     tickets: string;
     settings: string;
@@ -75,6 +79,7 @@ export interface SidebarFooterOverflowMenuProps {
   };
   onAddProject: () => void;
   onArchived: () => void;
+  onPlugins: () => void;
   onSchedules: () => void;
   onTickets: () => void;
   onSettings: () => void;
@@ -94,6 +99,7 @@ export function SidebarFooterOverflowMenu({
   labels,
   onAddProject,
   onArchived,
+  onPlugins,
   onSchedules,
   onTickets,
   onSettings,
@@ -109,8 +115,8 @@ export function SidebarFooterOverflowMenu({
     onBeforePluginNavigate?.();
   }, [onBeforePluginNavigate]);
   const openUsage = useOpenSidebarUsage();
-  const newAgentKeys = useShortcutKeys("paseo/project.open");
-  const settingsKeys = useShortcutKeys("paseo/settings.toggle");
+  const newAgentKeys = useShortcutKeys("paseo.project.open");
+  const settingsKeys = useShortcutKeys("paseo.settings.toggle");
   const helpLabel = t("sidebar.help.trigger");
   const addProjectTrailing = useMemo(
     () => (newAgentKeys ? <Shortcut chord={newAgentKeys} /> : null),
@@ -211,6 +217,17 @@ export function SidebarFooterOverflowMenu({
             {labels.archived}
           </DropdownMenuItem>
         );
+      case "plugins":
+        return (
+          <DropdownMenuItem
+            key={action}
+            testID="sidebar-plugins"
+            leading={pluginsLeading}
+            onSelect={onPlugins}
+          >
+            {labels.plugins}
+          </DropdownMenuItem>
+        );
       case "help":
         return (
           <DropdownMenuSubTrigger
@@ -241,7 +258,7 @@ export function SidebarFooterOverflowMenu({
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <SidebarFooterMenuTrigger
         buttonRef={triggerRef}
-        icon={ChevronUp}
+        icon="chevron-up"
         label={t("sidebar.actions.moreActions")}
         menuOpen={open}
         testID="sidebar-footer-overflow"

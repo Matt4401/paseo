@@ -49,6 +49,7 @@ const FOOTER_LABELS = {
   schedules: "Schedules",
   tickets: "Tickets",
   archived: "Archived",
+  plugins: "Plugins",
   settings: "Settings",
   searchHosts: "Search hosts",
   usage: "Usage",
@@ -86,6 +87,7 @@ function SettingsAndFooterHarness() {
           handleSchedules={NOOP}
           handleTickets={NOOP}
           handleArchived={NOOP}
+          handlePlugins={NOOP}
           handleSettings={NOOP}
           labels={FOOTER_LABELS}
           handleAddHost={NOOP}
@@ -342,6 +344,7 @@ describe("SidebarFooterIcon compact sheet, Settings, and presentation guards", (
                   handleSchedules={NOOP}
                   handleTickets={NOOP}
                   handleArchived={NOOP}
+                  handlePlugins={NOOP}
                   handleSettings={NOOP}
                   labels={FOOTER_LABELS}
                   handleAddHost={NOOP}

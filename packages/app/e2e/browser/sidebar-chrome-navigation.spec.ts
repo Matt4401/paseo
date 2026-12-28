@@ -118,12 +118,14 @@ const ALL_INLINE_FOOTER_ACTIONS = [
   "sidebar-tickets",
   "sidebar-schedules",
   "sidebar-archived",
+  "sidebar-plugins",
   "sidebar-help",
   "sidebar-settings",
 ];
+// Two 48pt capsules on 16pt rails consume 28pt overhead plus 40pt per action, so a 200pt sidebar
+// (199pt inner) has 3 slots: Add project, caret, and Settings.
 const NARROW_TOUCH_FOOTER_LINE = [
   "sidebar-add-project",
-  "sidebar-hosts-trigger",
   "sidebar-footer-overflow",
   "sidebar-settings",
 ];
@@ -748,9 +750,11 @@ test.describe("Sidebar footer on a touch screen", () => {
       await openFooterOverflow(page);
       await expectFooterOverflowActions(page, [
         "Usage",
+        "Hosts",
         "Tickets",
         "Schedules",
         "Archived",
+        "Plugins",
         "Help and support",
       ]);
       await chooseFooterOverflowAction(page, "Help and support");
@@ -779,8 +783,9 @@ test.describe("Sidebar footer on a touch screen", () => {
     });
   });
 
-  test("a wide-enough sidebar keeps all eight actions inline", async ({ page }) => {
-    await seedDockedSidebarWidth(page, 370);
+  test("a wide-enough sidebar keeps all nine actions inline", async ({ page }) => {
+    // Minimum inner width for 9 capsule actions is 32 + 28 + 9 * 40 = 420pt (+1pt divider).
+    await seedDockedSidebarWidth(page, 422);
     await gotoAppShell(page);
     await expectFooterActionsInline(page, ALL_INLINE_FOOTER_ACTIONS);
   });
@@ -864,6 +869,7 @@ test.describe("Phone More sheet and Hosts picker on narrow viewports", () => {
       "Archived",
       "Tickets",
       "Schedules",
+      "Plugins",
       "Add project",
       "Help and support",
     ];
