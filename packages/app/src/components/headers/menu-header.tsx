@@ -1,11 +1,13 @@
-import type { ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { StyleSheet } from "react-native-unistyles";
 import { HeaderBackButton } from "./back-header";
 import { ScreenHeader } from "./screen-header";
 import { ScreenTitle } from "./screen-title";
-import { CompactHeader } from "./compact-header";
+import { CompactHeader, WideHeaderBarGroups } from "./compact-header";
 import { SidebarMenuToggle } from "./sidebar-menu-toggle";
+import { useToolbarStyle } from "@/components/ui/toolbar-chrome";
 import { useIsCompactFormFactor } from "@/constants/layout";
+import type { VerticalBarGroupSpec } from "@/window-layout";
 
 interface MenuHeaderProps {
   title?: string;
@@ -13,6 +15,8 @@ interface MenuHeaderProps {
   onBack?: () => void;
   backLabel?: string;
   rightContent?: ReactNode;
+  barGroups?: readonly VerticalBarGroupSpec<ReactNode>[];
+  verticalBarActive?: boolean;
   borderless?: boolean;
   testID?: string;
 }
@@ -22,10 +26,20 @@ export function MenuHeader({
   onBack,
   backLabel,
   rightContent,
+  barGroups,
+  verticalBarActive,
   borderless,
   testID,
 }: MenuHeaderProps) {
   const isCompact = useIsCompactFormFactor();
+  const toolbarStyle = useToolbarStyle();
+  const wideRight = useMemo(
+    () =>
+      rightContent || barGroups?.length ? (
+        <WideHeaderBarGroups rightContent={rightContent} barGroups={barGroups} />
+      ) : undefined,
+    [barGroups, rightContent],
+  );
   if (isCompact) {
     return (
       <CompactHeader
@@ -33,6 +47,8 @@ export function MenuHeader({
         onBack={onBack}
         title={title}
         actions={rightContent}
+        barGroups={barGroups}
+        verticalBarActive={verticalBarActive}
         testID={testID}
       />
     );
@@ -41,13 +57,13 @@ export function MenuHeader({
     <ScreenHeader
       left={
         <>
-          <SidebarMenuToggle />
+          <SidebarMenuToggle pill />
           {onBack ? <HeaderBackButton onPress={onBack} label={backLabel} /> : null}
           {title && <ScreenTitle>{title}</ScreenTitle>}
         </>
       }
-      right={rightContent}
-      leftStyle={styles.left}
+      right={wideRight}
+      leftStyle={toolbarStyle === "pill" ? undefined : styles.left}
       borderless={borderless}
       testID={testID}
     />

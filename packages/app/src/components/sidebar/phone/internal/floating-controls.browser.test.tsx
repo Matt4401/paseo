@@ -107,6 +107,7 @@ describe("PhoneFloatingControls", () => {
       "Archived",
       "Tickets",
       "Schedules",
+      "Plugins",
       "Add project",
       "Help and support",
     ]);
@@ -137,6 +138,7 @@ describe("PhoneFloatingControls", () => {
       "Archived",
       "Tickets",
       "Schedules",
+      "Plugins",
       "Add project",
       "Help and support",
     ]);

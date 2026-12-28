@@ -9,7 +9,7 @@ export interface TicketDragScopeProps {
   children: ReactNode;
 }
 
-/** Dragging needs a mouse. On native, a card moves through its menu. */
+/** Only the web build drags. On native, a card moves through its menu. */
 export function TicketDragScope({ children }: TicketDragScopeProps) {
   return children;
 }

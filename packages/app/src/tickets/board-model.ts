@@ -5,6 +5,9 @@ import {
   type TicketStatus,
 } from "@getpaseo/protocol/tickets";
 
+/** Six columns fit beside the sidebar on a 1920px screen; a narrower one scrolls the board. */
+export const TICKET_COLUMN_MIN_WIDTH = 220;
+
 /** Why a card stays where it is. */
 export type TicketDropRefusal = "alreadyRunning" | "alreadyQueued";
 

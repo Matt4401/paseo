@@ -4,13 +4,11 @@ import { ScrollView, Text, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import type { Ticket, TicketStatus } from "@getpaseo/protocol/tickets";
 import { identityTint } from "@/styles/identity-colors";
-import { buildTicketColumns, type TicketColumn } from "./board-model";
+import { buildTicketColumns, TICKET_COLUMN_MIN_WIDTH, type TicketColumn } from "./board-model";
 import { DraggableTicket, TicketDragScope, TicketDropColumn } from "./drag";
 import { TicketCard, type TicketCardProps } from "./ticket-card";
 import type { TicketActions } from "./ticket-menu";
 
-// Six columns fit beside the sidebar on a 1920px screen; a narrower one scrolls the board.
-const COLUMN_MIN_WIDTH = 220;
 const COLUMN_MAX_WIDTH = 320;
 
 type CardContext = Pick<TicketCardProps, "assignee" | "projectName">;
@@ -113,7 +111,7 @@ const styles = StyleSheet.create((theme) => ({
   column: {
     flexGrow: 1,
     flexBasis: 0,
-    minWidth: COLUMN_MIN_WIDTH,
+    minWidth: TICKET_COLUMN_MIN_WIDTH,
     maxWidth: COLUMN_MAX_WIDTH,
     minHeight: 0,
     borderRadius: theme.borderRadius.lg,

@@ -8,6 +8,7 @@ const FOOTER_LINE_TEST_IDS = [
   "sidebar-tickets",
   "sidebar-schedules",
   "sidebar-archived",
+  "sidebar-plugins",
   "sidebar-help",
   "sidebar-footer-overflow",
   "sidebar-settings",

@@ -1,32 +1,27 @@
-import { useCallback, useMemo, useState, type CSSProperties, type ReactNode } from "react";
-import { createPortal } from "react-dom";
-import {
-  DndContext,
-  DragOverlay,
-  MouseSensor,
-  pointerWithin,
-  useDndContext,
-  useDraggable,
-  useDroppable,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-  type DragStartEvent,
-} from "@dnd-kit/core";
-import { TICKET_STATUSES, type Ticket, type TicketStatus } from "@getpaseo/protocol/tickets";
-import { getOverlayRoot } from "@/lib/overlay-root";
-import { resolveTicketDrop } from "./board-model";
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { View } from "react-native";
+import { StyleSheet } from "react-native-unistyles";
+import type { Ticket, TicketStatus } from "@getpaseo/protocol/tickets";
+import { Draggable, DropZone, type DragPayload, type DropContext } from "@/dnd";
+import { resolveTicketDrop, TICKET_COLUMN_MIN_WIDTH } from "./board-model";
 import type { TicketDragScopeProps } from "./drag";
 
-// A shorter move is a click, which opens the ticket.
-const MOUSE_ACTIVATION = { activationConstraint: { distance: 6 } };
-const DRAGGABLE_STYLE: CSSProperties = { touchAction: "auto" };
-const DRAGGED_STYLE: CSSProperties = { touchAction: "auto", opacity: 0.4 };
-// The column inside sets the width limits.
-const COLUMN_STYLE: CSSProperties = { display: "flex", minHeight: 0, flex: "1 1 0" };
+type TicketPayload = Extract<DragPayload, { kind: "ticket" }>;
 
-function toStatus(id: unknown): TicketStatus | null {
-  return TICKET_STATUSES.find((status) => status === id) ?? null;
+const ACCEPTS_TICKETS = ["ticket"] as const;
+
+interface TicketDrag {
+  findTicket: (ticketId: number) => Ticket | null;
+  onDrop: TicketDragScopeProps["onDrop"];
+  renderPreview: (payload: TicketPayload) => ReactNode;
+}
+
+const TicketDragContext = createContext<TicketDrag | null>(null);
+
+function useTicketDrag(): TicketDrag {
+  const drag = useContext(TicketDragContext);
+  if (!drag) throw new Error("Ticket cards and columns need a TicketDragScope above them");
+  return drag;
 }
 
 export function TicketDragScope({
@@ -35,59 +30,38 @@ export function TicketDragScope({
   renderOverlay,
   children,
 }: TicketDragScopeProps) {
-  // Mouse only: on a touch screen the same gesture scrolls the board.
-  const sensors = useSensors(useSensor(MouseSensor, MOUSE_ACTIVATION));
-  const [dragged, setDragged] = useState<Ticket | null>(null);
   const findTicket = useCallback(
-    (id: unknown) => tickets.find((ticket) => ticket.id === id) ?? null,
+    (ticketId: number) => tickets.find((ticket) => ticket.id === ticketId) ?? null,
     [tickets],
   );
-  const handleStart = useCallback(
-    (event: DragStartEvent) => setDragged(findTicket(event.active.id)),
-    [findTicket],
-  );
-  const handleEnd = useCallback(
-    (event: DragEndEvent) => {
-      setDragged(null);
-      const ticket = findTicket(event.active.id);
-      const column = toStatus(event.over?.id);
-      if (ticket && column) onDrop(ticket, column);
+  const renderPreview = useCallback(
+    ({ ticketId }: TicketPayload) => {
+      const ticket = findTicket(ticketId);
+      return ticket ? <View style={styles.preview}>{renderOverlay(ticket)}</View> : null;
     },
-    [findTicket, onDrop],
+    [findTicket, renderOverlay],
   );
-  const handleCancel = useCallback(() => setDragged(null), []);
-  return (
-    <DndContext
-      sensors={sensors}
-      collisionDetection={pointerWithin}
-      onDragStart={handleStart}
-      onDragEnd={handleEnd}
-      onDragCancel={handleCancel}
-    >
-      {children}
-      {createPortal(
-        <DragOverlay dropAnimation={null}>{dragged ? renderOverlay(dragged) : null}</DragOverlay>,
-        getOverlayRoot(),
-      )}
-    </DndContext>
+  const drag = useMemo(
+    () => ({ findTicket, onDrop, renderPreview }),
+    [findTicket, onDrop, renderPreview],
   );
+  return <TicketDragContext.Provider value={drag}>{children}</TicketDragContext.Provider>;
 }
 
 export function DraggableTicket({
   ticketId,
-  ticket,
   children,
 }: {
   ticketId: number;
   ticket: Ticket;
   children: ReactNode;
 }) {
-  const data = useMemo(() => ({ ticket }), [ticket]);
-  const { setNodeRef, listeners, isDragging } = useDraggable({ id: ticketId, data });
+  const { renderPreview } = useTicketDrag();
+  const payload = useMemo<TicketPayload>(() => ({ kind: "ticket", ticketId }), [ticketId]);
   return (
-    <div ref={setNodeRef} style={isDragging ? DRAGGED_STYLE : DRAGGABLE_STYLE} {...listeners}>
-      {children}
-    </div>
+    <Draggable id={`ticket-${ticketId}`} payload={payload} renderPreview={renderPreview}>
+      {({ isDragging }) => <View style={isDragging && styles.dragged}>{children}</View>}
+    </Draggable>
   );
 }
 
@@ -98,14 +72,47 @@ export function TicketDropColumn({
   status: TicketStatus;
   children: (state: { isTarget: boolean }) => ReactNode;
 }) {
-  const { setNodeRef, isOver } = useDroppable({ id: status });
-  const { active } = useDndContext();
-  const ticket = active?.data.current?.["ticket"] as Ticket | undefined;
-  const drop = isOver && ticket ? resolveTicketDrop(ticket, status) : null;
-  const isTarget = drop !== null && "move" in drop;
+  const { findTicket, onDrop } = useTicketDrag();
+  // Every column takes the drop, so that a refused one can say why. Only a move is highlighted.
+  const [wouldMove, setWouldMove] = useState(false);
+  const handleEnter = useCallback(
+    ({ payload }: DropContext<TicketPayload>) => {
+      const ticket = findTicket(payload.ticketId);
+      const drop = ticket && resolveTicketDrop(ticket, status);
+      setWouldMove(drop !== null && "move" in drop);
+    },
+    [findTicket, status],
+  );
+  const handleDrop = useCallback(
+    ({ payload }: DropContext<TicketPayload>) => {
+      const ticket = findTicket(payload.ticketId);
+      if (ticket) onDrop(ticket, status);
+    },
+    [findTicket, onDrop, status],
+  );
   return (
-    <div ref={setNodeRef} style={COLUMN_STYLE}>
-      {children({ isTarget })}
-    </div>
+    <DropZone
+      id={`ticket-column-${status}`}
+      accepts={ACCEPTS_TICKETS}
+      onEnter={handleEnter}
+      onDrop={handleDrop}
+      style={styles.column}
+    >
+      {({ isOver }) => children({ isTarget: isOver && wouldMove })}
+    </DropZone>
   );
 }
+
+const styles = StyleSheet.create({
+  // The column inside sets the maximum width.
+  column: {
+    flexDirection: "row",
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 0,
+    minWidth: TICKET_COLUMN_MIN_WIDTH,
+    minHeight: 0,
+  },
+  dragged: { opacity: 0.4 },
+  preview: { width: TICKET_COLUMN_MIN_WIDTH },
+});
