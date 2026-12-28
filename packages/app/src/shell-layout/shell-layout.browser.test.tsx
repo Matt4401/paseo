@@ -551,10 +551,10 @@ describe("Phase 2 ShellLayout Frame-1 rendering", () => {
     const plugin = "sample-footer";
     const queryClient = new QueryClient();
     recordedPluginRoutes.length = 0;
-    // 230px with 28px pointer controls and 8px padding -> 7 slots (6 inline + caret):
-    // all 6 core icons (add-project, hosts, schedules, archived, help, settings) stay inline while plugin icons overflow.
+    // 258px with 28px pointer controls and 18px padding -> 8 slots (7 inline + caret):
+    // every core icon but Help stays inline while plugin icons overflow, first in the menu.
     const narrowIntent = makeIntent({
-      leadingPreferredWidth: 230,
+      leadingPreferredWidth: 258,
       touchPrimaryPointer: false,
     });
     const bundle = `(function(require) {

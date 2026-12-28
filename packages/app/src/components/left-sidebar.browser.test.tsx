@@ -343,7 +343,7 @@ describe("LeftSidebar wide touch capsules", () => {
     expect(line.left - trailingCapsule.right).toBeCloseTo(FLOATING_RAIL, 1);
     expect(trailingCapsule.left - leadingCapsule.right).toBeGreaterThanOrEqual(FLOATING_GAP - 0.5);
 
-    // At 268pt (267pt inner) with Usage row shown: Add project, Hosts, Schedules, Caret, Settings inline.
+    // At 268pt (267pt inner) with Usage row shown: Add project, Hosts, Tickets, Caret, Settings inline.
     expect(container.querySelector('[data-testid="sidebar-top-scrim"]')).toBeNull();
     expect(
       container.querySelector(
@@ -357,10 +357,10 @@ describe("LeftSidebar wide touch capsules", () => {
     ).not.toBeNull();
     expect(
       container.querySelector(
-        '[data-testid="sidebar-footer-leading-capsule"] [data-testid="sidebar-schedules"]',
+        '[data-testid="sidebar-footer-leading-capsule"] [data-testid="sidebar-tickets"]',
       ),
     ).not.toBeNull();
-    expect(container.querySelector('[data-testid="sidebar-archived"]')).toBeNull();
+    expect(container.querySelector('[data-testid="sidebar-schedules"]')).toBeNull();
     expect(
       container.querySelector(
         '[data-testid="sidebar-footer-trailing-capsule"] [data-testid="sidebar-footer-overflow"]',
@@ -373,7 +373,7 @@ describe("LeftSidebar wide touch capsules", () => {
     ).not.toBeNull();
   });
 
-  it("moves Archived inline at Duo landscape (318.67pt) and overflows plugin icons into the menu", async () => {
+  it("moves Schedules inline at Duo landscape (318.67pt) and overflows plugin icons into the menu", async () => {
     installBellPlugin("wide-touch-footer-plugins");
 
     const container = await mountSidebar({
@@ -386,11 +386,11 @@ describe("LeftSidebar wide touch capsules", () => {
     await expect
       .poll(() =>
         container.querySelector(
-          '[data-testid="sidebar-footer-leading-capsule"] [data-testid="sidebar-archived"]',
+          '[data-testid="sidebar-footer-leading-capsule"] [data-testid="sidebar-schedules"]',
         ),
       )
       .not.toBeNull();
-    expect(container.querySelector('[data-testid="sidebar-plugins"]')).toBeNull();
+    expect(container.querySelector('[data-testid="sidebar-archived"]')).toBeNull();
 
     await page.getByTestId("sidebar-footer-overflow").click();
     await expect.element(page.getByTestId("sidebar-footer-overflow-menu")).toBeVisible();
