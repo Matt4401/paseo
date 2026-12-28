@@ -20,6 +20,7 @@ import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { SelectField } from "@/components/ui/select-field";
 import { useToast } from "@/contexts/toast-context";
 import { useHosts } from "@/runtime/host-runtime";
+import { HostOfflineConnectionBanner } from "@/screens/settings/host-page";
 import { ICON_SIZE } from "@/styles/theme";
 import { TicketBoardView } from "@/tickets/board";
 import { TicketFormSheet } from "@/tickets/ticket-form-sheet";
@@ -91,12 +92,14 @@ function HostTickets(props: HostTicketsProps): ReactElement {
   const { serverId, hostFilter } = props;
   const controller = useTicketBoard(serverId);
   const { board, supported, connected, error, retry } = controller;
-  if (!connected) return <Notice hostFilter={hostFilter} text={t("tickets.disconnected")} />;
   if (supported === false) {
     return <Notice hostFilter={hostFilter} text={t("tickets.unsupported")} />;
   }
   if (board) {
     return <LoadedTickets {...props} board={board} controller={controller} />;
+  }
+  if (!board && !connected) {
+    return <Notice hostFilter={hostFilter} text={t("tickets.disconnected")} />;
   }
   if (error) return <Notice hostFilter={hostFilter} text={toErrorMessage(error)} onRetry={retry} />;
   return (
@@ -119,7 +122,7 @@ function LoadedTickets({
 }): ReactElement {
   const { t } = useTranslation();
   const toast = useToast();
-  const { change } = controller;
+  const { change, connected } = controller;
   const { profiles } = useAgentProfiles(serverId);
   const [form, setForm] = useState<OpenForm | null>(null);
   const openCreate = useCallback(() => setForm({ kind: "create" }), []);
@@ -151,6 +154,9 @@ function LoadedTickets({
   const defaultProjectId = project?.projectId ?? board.projects[0]?.projectId ?? "";
   return (
     <>
+      <View style={styles.banner}>
+        <HostOfflineConnectionBanner serverId={serverId} showFallback={!connected} />
+      </View>
       <View style={styles.toolbar}>
         <View style={styles.filters}>
           {hostFilter}
@@ -168,7 +174,7 @@ function LoadedTickets({
             variant="outline"
             leftIcon={Plus}
             onPress={openCreate}
-            disabled={board.projects.length === 0}
+            disabled={!connected || board.projects.length === 0}
             testID="tickets-new"
           >
             {t("tickets.new")}
@@ -325,6 +331,7 @@ function EmptyBoard({ hasProjects }: { hasProjects: boolean }) {
 
 const styles = StyleSheet.create((theme) => ({
   container: { flex: 1, backgroundColor: theme.colors.surface0 },
+  banner: { paddingHorizontal: theme.spacing[4] },
   toolbar: {
     flexDirection: "row",
     alignItems: "center",

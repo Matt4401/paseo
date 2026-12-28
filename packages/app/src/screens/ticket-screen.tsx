@@ -14,6 +14,7 @@ import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { useIsCompactFormFactor } from "@/constants/layout";
 import { FilePanelLoading } from "@/file-panels/loading";
 import { createLazyPanel } from "@/panels/lazy-panel";
+import { HostOfflineConnectionBanner } from "@/screens/settings/host-page";
 import { backToBoard } from "@/tickets/navigation";
 import { TicketDetails } from "@/tickets/ticket-details";
 import { TicketFormSheet } from "@/tickets/ticket-form-sheet";
@@ -57,13 +58,18 @@ function TicketLoader({ serverId, ticketId }: { serverId: string; ticketId: numb
   const controller = useTicketBoard(serverId);
   const { board, connected, supported, error, retry } = controller;
   const ticket = board?.tickets.find((entry) => entry.id === ticketId);
-  if (!connected) return <Notice text={t("tickets.disconnected")} />;
   if (supported === false) return <Notice text={t("tickets.unsupported")} />;
   if (board && ticket) {
     return (
-      <LoadedTicket serverId={serverId} ticket={ticket} board={board} controller={controller} />
+      <>
+        <View style={styles.banner}>
+          <HostOfflineConnectionBanner serverId={serverId} showFallback={!connected} />
+        </View>
+        <LoadedTicket serverId={serverId} ticket={ticket} board={board} controller={controller} />
+      </>
     );
   }
+  if (!board && !connected) return <Notice text={t("tickets.disconnected")} />;
   if (board) return <Notice text={t("tickets.missing")} />;
   if (error) return <Notice text={toErrorMessage(error)} onRetry={retry} />;
   return (
@@ -221,6 +227,7 @@ function Notice({ text, onRetry }: { text: string; onRetry?: () => void }) {
 
 const styles = StyleSheet.create((theme) => ({
   screen: { flex: 1, backgroundColor: theme.colors.surface0 },
+  banner: { paddingHorizontal: theme.spacing[4] },
   columns: { flex: 1, flexDirection: "row", minHeight: 0 },
   main: { flex: 1, minWidth: 0, minHeight: 0 },
   mainContent: {

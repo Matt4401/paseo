@@ -87,8 +87,9 @@ export function AgentLibrarySections({ serverId }: { serverId: string }) {
     [change, confirmDelete, report],
   );
 
-  if (!connected) return null;
-  if (!supported || !library) {
+  // What was read before the host went away stays on screen; the page around it says it is offline.
+  if (!library && !connected) return null;
+  if (!library || (connected && !supported)) {
     const failure = error ? toErrorMessage(error) : null;
     const hint = supported ? failure : t("agentLibrary.unsupported");
     if (!hint) return null;
@@ -106,16 +107,24 @@ export function AgentLibrarySections({ serverId }: { serverId: string }) {
       <SettingsSection title={t("agentLibrary.skillsSection")}>
         <SettingsCard testID="library-skills-card">
           {library.skills.map((skill) => (
-            <SkillRow key={skill.name} skill={skill} onEdit={editSkill} onDelete={deleteSkill} />
+            <SkillRow
+              key={skill.name}
+              skill={skill}
+              disabled={!connected}
+              onEdit={editSkill}
+              onDelete={deleteSkill}
+            />
           ))}
           <SettingsAddRow
             label={t("agentLibrary.newSkill")}
             onPress={createSkill}
+            disabled={!connected}
             testID="library-new-skill"
           />
           <SettingsAddRow
             label={t("agentLibrary.importSkills")}
             onPress={openImport}
+            disabled={!connected}
             testID="library-import-skills"
           />
         </SettingsCard>
@@ -126,6 +135,7 @@ export function AgentLibrarySections({ serverId }: { serverId: string }) {
             <McpServerRow
               key={server.id}
               server={server}
+              disabled={!connected}
               onEdit={editServer}
               onDelete={deleteServer}
             />
@@ -133,6 +143,7 @@ export function AgentLibrarySections({ serverId }: { serverId: string }) {
           <SettingsAddRow
             label={t("agentLibrary.newMcpServer")}
             onPress={addServer}
+            disabled={!connected}
             testID="library-new-mcp"
           />
         </SettingsCard>
@@ -156,10 +167,12 @@ export function AgentLibrarySections({ serverId }: { serverId: string }) {
 
 function SkillRow({
   skill,
+  disabled,
   onEdit,
   onDelete,
 }: {
   skill: LibrarySkill;
+  disabled: boolean;
   onEdit: (name: string) => void;
   onDelete: (name: string) => Promise<void>;
 }) {
@@ -167,17 +180,24 @@ function SkillRow({
   const handleDelete = useCallback(() => void onDelete(skill.name), [onDelete, skill.name]);
   return (
     <SettingsRow label={skill.name} hint={skill.description}>
-      <EntryMenu name={skill.name} onEdit={handleEdit} onDelete={handleDelete} />
+      <EntryMenu
+        name={skill.name}
+        disabled={disabled}
+        onEdit={handleEdit}
+        onDelete={handleDelete}
+      />
     </SettingsRow>
   );
 }
 
 function McpServerRow({
   server,
+  disabled,
   onEdit,
   onDelete,
 }: {
   server: LibraryMcpServer;
+  disabled: boolean;
   onEdit: (server: LibraryMcpServer) => void;
   onDelete: (server: LibraryMcpServer) => Promise<void>;
 }) {
@@ -188,23 +208,34 @@ function McpServerRow({
     transport.type === "stdio" ? [transport.command, ...transport.args].join(" ") : transport.url;
   return (
     <SettingsRow label={server.name} hint={hint}>
-      <EntryMenu name={server.name} onEdit={handleEdit} onDelete={handleDelete} />
+      <EntryMenu
+        name={server.name}
+        disabled={disabled}
+        onEdit={handleEdit}
+        onDelete={handleDelete}
+      />
     </SettingsRow>
   );
 }
 
 function EntryMenu({
   name,
+  disabled,
   onEdit,
   onDelete,
 }: {
   name: string;
+  disabled: boolean;
   onEdit: () => void;
   onDelete: () => void;
 }) {
   const { t } = useTranslation();
   return (
-    <SettingsRowMenu label={t("agentLibrary.actions", { name })} testID={`library-menu-${name}`}>
+    <SettingsRowMenu
+      label={t("agentLibrary.actions", { name })}
+      disabled={disabled}
+      testID={`library-menu-${name}`}
+    >
       <DropdownMenuItem onSelect={onEdit}>{t("agentLibrary.edit")}</DropdownMenuItem>
       <DropdownMenuItem onSelect={onDelete} destructive>
         {t("agentLibrary.delete")}
